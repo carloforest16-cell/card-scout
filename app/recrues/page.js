@@ -1,3 +1,4 @@
+import "../cinematic.css";
 import "./recrues.css";
 
 import AppNav from "../AppNav";

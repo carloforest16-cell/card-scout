@@ -1,3 +1,4 @@
+import { EBAY_PAUSED } from "@/lib/ebayPause";
 import { NextResponse } from "next/server";
 
 import { resolveEbayBearerToken } from "@/lib/ebayServer";
@@ -22,6 +23,12 @@ export async function GET(request) {
   const startedAt = Date.now();
   if (!isCronRequest(request)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (EBAY_PAUSED) {
+    // Passage noté « ok » : la pause est voulue, ce n'est pas une panne.
+    await recordCronRun("card-prices", { rowsAffected: 0, detail: { skipped: "eBay en pause" } });
+    return NextResponse.json({ ok: true, skipped: "eBay en pause" });
   }
 
   const token = await resolveEbayBearerToken();

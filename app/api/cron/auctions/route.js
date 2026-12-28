@@ -1,3 +1,4 @@
+import { EBAY_PAUSED } from "@/lib/ebayPause";
 import { NextResponse } from "next/server";
 
 import { buildAuctionDealsPayload } from "@/lib/auctionDeals";
@@ -15,6 +16,12 @@ export const maxDuration = 300;
 export async function GET(request) {
   if (!isCronRequest(request)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (EBAY_PAUSED) {
+    // Passage noté « ok » : la pause est voulue, ce n'est pas une panne.
+    await recordCronRun("auctions", { rowsAffected: 0, detail: { skipped: "eBay en pause" } });
+    return NextResponse.json({ ok: true, skipped: "eBay en pause" });
   }
 
   const start = Date.now();

@@ -29,7 +29,7 @@ const STORY_STEPS = [
   {
     num: "02",
     title: "Score",
-    body: "Un Card Metrics Score de 0 à 10, recalculé chaque jour. Chaque facteur pèse selon son impact sur la valeur des cartes.",
+    body: "Un Card Metrics Score de 0 à 10, recalculé chaque semaine. Chaque facteur pèse selon son impact sur la valeur des cartes.",
   },
   {
     num: "03",
@@ -51,10 +51,10 @@ const SCAN_ROWS = [
 // pas le vrai score d'un joueur.
 const FACTORS = [
   { key: "performance", label: "Performance", pct: 88, color: "var(--ice)" },
-  { key: "momentum", label: "Momentum", pct: 93, color: "var(--profit)" },
-  { key: "upside", label: "Upside", pct: 85, color: "var(--gold)" },
+  { key: "momentum", label: "Forme", pct: 93, color: "var(--profit)" },
+  { key: "upside", label: "Potentiel", pct: 85, color: "var(--gold)" },
   { key: "marketValue", label: "Marché", pct: 82, color: "var(--ice)" },
-  { key: "hype", label: "Hype", pct: 79, color: "var(--gold)" },
+  { key: "hype", label: "Popularité", pct: 79, color: "var(--gold)" },
 ].map((f) => ({ ...f, weight: `${weightToPct(SCORE_WEIGHTS_BY_KEY[f.key])}%` }));
 
 /* compteur 0 → 8.2 quand la phase Score devient active */

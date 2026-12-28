@@ -33,6 +33,7 @@ import {
   extractCardFingerprint,
   extractPartialFeatures,
 } from "../lib/cardNumberExtractor.js";
+import { describeCohortKey } from "../lib/cohortLabel.js";
 import * as titleFilters from "../lib/titleFilters.js";
 
 /** Clé de cohorte d'un titre (chaîne, ou "NULL" si l'empreinte échoue). */
@@ -143,6 +144,65 @@ const CASES = [
     ln: "Nick Suzuki",
   },
 
+  // ── Parallèles O-Pee-Chee Platinum / Allure (revue du site, 2026-12-28).
+  {
+    kind: "cohort-differ",
+    note: "OPC Platinum base ≠ Neon Yellow Surge (faux −87 % réel)",
+    a: "2024-25 O-Pee-Chee Platinum Connor McDavid #268",
+    b: "2024-25 O-Pee-Chee Platinum Connor McDavid Neon Yellow Surge #268",
+    ln: "Connor McDavid",
+  },
+  {
+    kind: "cohort-differ",
+    note: "OPC Platinum base ≠ Rainbow",
+    a: "2024-25 O-Pee-Chee Platinum Connor McDavid #268",
+    b: "2024-25 O-Pee-Chee Platinum Connor McDavid Rainbow #268",
+    ln: "Connor McDavid",
+  },
+  {
+    kind: "cohort-differ",
+    note: "Allure base ≠ Allure Red",
+    a: "2026-27 Upper Deck Allure Leo Carlsson #45",
+    b: "2026-27 Upper Deck Allure Leo Carlsson Red #45",
+    ln: "Leo Carlsson",
+  },
+  {
+    kind: "cohort-equal",
+    note: "« Platinum » du nom de produit n'est pas une couleur",
+    a: "Connor McDavid 2024-25 O-Pee-Chee Platinum PSA 10 #268",
+    ln: "Connor McDavid",
+    expect: "mcdavid-2024-25-opc-opc-platinum-psa10",
+  },
+  {
+    kind: "cohort-equal",
+    note: "« Red Wings » (équipe) n'est pas un parallèle rouge",
+    a: "Lucas Raymond 2021-22 Upper Deck Young Guns Red Wings PSA 10",
+    ln: "Lucas Raymond",
+    expect: "raymond-2021-22-young-guns-psa10",
+  },
+
+  // ── Nom lisible d'une clé (cartes suggérées sur Opportunités) : dans le
+  //    doute, null — on ne nomme jamais une carte de travers.
+  {
+    kind: "cohort-label",
+    note: "Young Guns simple",
+    key: "hutson-2026-27-young-guns",
+    expect: "Young Guns 2026-27",
+  },
+  {
+    kind: "cohort-label",
+    note: "Autographe SP Authentic Future Watch /999",
+    key: "carlsson-2023-24-auto-sp-authentic-future-watch-/999",
+    expect: "Autographe SP Authentic Future Watch /999 2023-24",
+  },
+  { kind: "cohort-label", note: "Nom de famille composé", key: "ekman-larsson-2010-11-young-guns", expect: "Young Guns 2010-11" },
+  { kind: "cohort-label", note: "« base » mélange plusieurs cartes", key: "schaefer-2025-26-base", expect: null },
+  { kind: "cohort-label", note: "Saison incomplète", key: "hutson-2026-young-guns", expect: null },
+  { kind: "cohort-label", note: "Saison impossible", key: "hutson-2026-26-young-guns", expect: null },
+  { kind: "cohort-label", note: "Morceau inconnu", key: "hutson-2026-27-young-guns-zorglub", expect: null },
+  { kind: "cohort-label", note: "Autographe sans produit", key: "hutson-2026-27-auto", expect: null },
+  { kind: "cohort-label", note: "Ligne agrégée du joueur", key: "ALL", expect: null },
+
   // ── Valeurs de cohorte FIGÉES (régression fine).
   {
     kind: "cohort-equal",
@@ -179,6 +239,11 @@ const CASES = [
     kind: "exclude",
     note: "B3 · Artist Signed custom 1/1",
     title: 'Ivan Demidov Limited Artist Signed "Montreal Canadiens" 1/1',
+  },
+  {
+    kind: "exclude",
+    note: "Carte au choix (prix d'appel)",
+    title: "2026-27 UD Upper Deck Young Guns Series 1 Complete your set",
   },
   {
     kind: "exclude",
@@ -338,6 +403,10 @@ function runCase(c) {
         pass: got === c.expect,
         detail: `${got ? "rejeté" : "conservé"} (attendu ${c.expect ? "rejeté" : "conservé"})`,
       };
+    }
+    case "cohort-label": {
+      const got = describeCohortKey(c.key)?.label ?? null;
+      return { pass: got === c.expect, detail: `${got} (attendu ${c.expect})` };
     }
     case "partial-color": {
       const got = extractPartialFeatures(c.title)?.parallelColor ?? null;

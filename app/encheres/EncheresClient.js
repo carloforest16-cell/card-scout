@@ -1,6 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos eBay dynamiques */
+import { EBAY_PAUSED, EBAY_PAUSED_MESSAGE } from "@/lib/ebayPause";
 import { useEffect, useMemo, useState } from "react";
 
 import AppNav from "../AppNav";
@@ -114,7 +115,7 @@ function AuctionCard({ auction, nowMs }) {
           </div>
           {auction.fairValueCad != null && (
             <div className="enc-card__price-block enc-card__price-block--fair">
-              <span className="enc-card__label">Cote</span>
+              <span className="enc-card__label">Prix demandé ailleurs</span>
               <span className="enc-card__fair cn-mono">{formatCad(auction.fairValueCad)}</span>
             </div>
           )}
@@ -124,7 +125,7 @@ function AuctionCard({ auction, nowMs }) {
             {auction.bidCount === 0 ? "Aucune offre" : `${auction.bidCount} offre${auction.bidCount > 1 ? "s" : ""}`}
           </span>
           <span className="enc-card__comps cn-mono">
-            {auction.fairValueCad != null ? `${auction.fairValueComps} comps` : "Sans cote"}
+            {auction.fairValueCad != null ? `vs ${auction.fairValueComps} annonces` : "Pas assez de comparables"}
           </span>
         </div>
         {auction.marketValueMeta && (
@@ -190,7 +191,7 @@ export default function EncheresClient() {
           </h1>
           <p className="cn-body enc-hero__sub">
             Les enchères eBay des joueurs suivis qui finissent dans moins de 24 h. Celles dont le
-            prix est <strong>sous la cote</strong> passent en premier.
+            prix est <strong>sous le prix demandé ailleurs</strong> passent en premier.
           </p>
           <div className={`enc-hero__meta${freshness.stale ? " enc-hero__meta--stale" : ""}`}>
             <span className="cn-label">Mis à jour</span>
@@ -217,9 +218,13 @@ export default function EncheresClient() {
           <p className="enc-empty">Erreur de chargement : {state.error}</p>
         ) : auctions.length + watching.length === 0 ? (
           <div className="enc-empty">
-            <p className="enc-empty__title">Aucune enchère chaude pour l&apos;instant</p>
+            <p className="enc-empty__title">
+              {EBAY_PAUSED ? "Enchères en pause" : "Aucune enchère chaude pour l'instant"}
+            </p>
             <p className="enc-empty__sub">
-              Aucune enchère des joueurs suivis ne finit dans les prochaines 24 h — reviens plus tard.
+              {EBAY_PAUSED
+                ? EBAY_PAUSED_MESSAGE
+                : "Aucune enchère des joueurs suivis ne finit dans les prochaines 24 h — reviens plus tard."}
             </p>
           </div>
         ) : (

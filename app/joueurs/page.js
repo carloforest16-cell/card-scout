@@ -1,6 +1,7 @@
 import "./joueurs.css";
 
 import AppNav from "../AppNav";
+import { nhlSeasonId, seasonLabel } from "@/lib/nhlSeason";
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
 import JoueursClient from "./JoueursClient";
 
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Joueurs NHL",
   description:
-    "Annuaire complet des joueurs NHL de la saison courante — score d'investissement, stats, équipe et position. Browse, filtre et trie par score Card Metrics.",
+    "Annuaire complet des joueurs NHL de la saison courante — score d'investissement, stats, équipe et position. Cherche, filtre et trie par score Card Metrics.",
   openGraph: {
     title: "Joueurs NHL — Card Metrics",
     description:
@@ -39,11 +40,11 @@ export default async function JoueursPage() {
       <AppNav />
 
       <div className="jr-hero">
-        <span className="jr-hero__eyebrow">Annuaire · NHL {new Date().getFullYear()}</span>
+        <span className="jr-hero__eyebrow">Annuaire · NHL {seasonLabel(nhlSeasonId())}</span>
         <h1 className="jr-hero__title">Joueurs NHL</h1>
         <p className="jr-hero__sub">
           {total > 0
-            ? `${total} joueurs actifs — score d'investissement, stats et deals eBay`
+            ? `${total} patineurs actifs — score, statistiques et cartes sur eBay`
             : "Annuaire complet des patineurs de la saison courante"}
         </p>
       </div>

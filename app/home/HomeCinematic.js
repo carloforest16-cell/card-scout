@@ -111,10 +111,10 @@ function HeroSection() {
 
         <h1 className="hc-hero__title hw-title">
           <span className="hw-title__line">
-            <SplitWords text="Les pros scorent." delay={0.25} />
+            <SplitWords text="Les pros scorent." delay={0.05} />
           </span>
           <span className="hw-title__line hw-title__line--ice">
-            <SplitWords text="Les autres espèrent." delay={0.6} />
+            <SplitWords text="Les autres espèrent." delay={0.2} />
           </span>
         </h1>
 
@@ -122,19 +122,19 @@ function HeroSection() {
           className="hc-hero__sub hw-sub"
           initial={reduced ? false : { opacity: 0, y: 26, filter: "blur(10px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ duration: 1, delay: 1.05, ease: HW_EASE }}
+          transition={{ duration: 0.5, delay: 0.35, ease: HW_EASE }}
         >
           Pendant que les autres jouent à l&apos;instinct, Card Metrics analyse
-          13 facteurs chaque jour et te donne un verdict clair —
+          13 facteurs par joueur et te donne un verdict clair —
           Acheter, Chercher mieux ou Passer.{" "}
-          <strong>Fini les mauvais achats.</strong>
+          <strong>Tu achètes en sachant pourquoi.</strong>
         </motion.p>
 
         <motion.div
           className="hc-hero__ctas hw-ctas"
           initial={reduced ? false : { opacity: 0, y: 22 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.9, delay: 1.35, ease: HW_EASE }}
+          transition={{ duration: 0.45, delay: 0.45, ease: HW_EASE }}
         >
           <button
             type="button"
@@ -156,7 +156,7 @@ function HeroSection() {
           className="hc-hero__trust hw-trust"
           initial={reduced ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.9, delay: 1.6, ease: HW_EASE }}
+          transition={{ duration: 0.45, delay: 0.55, ease: HW_EASE }}
         >
           <span>100% gratuit</span>
           <span className="hw-trust__dot" aria-hidden />
@@ -173,7 +173,7 @@ function HeroSection() {
         aria-label="Défiler vers le contenu"
         initial={reduced ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.8, delay: 2.2 }}
+        transition={{ duration: 0.5, delay: 0.9 }}
       >
         <IconChevron className="hw-cue__chev" />
       </motion.button>
@@ -277,15 +277,15 @@ function LiveSection() {
   if (!loading && shown === 0) return null;
 
   return (
-    <section className="hc-section hc-live-section" aria-label="Activité en temps réel">
+    <section className="hc-section hc-live-section" aria-label="À voir en ce moment">
       <Reveal>
         <p className="cn-eyebrow" style={{ marginBottom: "0.75rem" }}>
           <span className="cn-eyebrow__dot hc-live__pulse" aria-hidden />
-          EN TEMPS RÉEL
+          EN CE MOMENT
         </p>
-        <h2 className="cn-h2 hc-live__title">Ça bouge maintenant</h2>
+        <h2 className="cn-h2 hc-live__title">À voir aujourd&apos;hui</h2>
         <p className="cn-body hc-live__sub">
-          Le marché change chaque heure. Voici ce qui mérite ton attention en ce moment précis.
+          Une enchère qui finit bientôt, une carte moins chère que les autres et le joueur du jour.
         </p>
       </Reveal>
 
@@ -317,7 +317,7 @@ function LiveSection() {
                   <div className="hc-live-card__metric">
                     <span className="hc-live-card__metric-label">Offre actuelle</span>
                     <span className="hc-live-card__metric-val">{formatCad(auction.priceCad)}</span>
-                    <span className="hc-live-card__metric-delta">−{auction.dealPct}% vs cote</span>
+                    <span className="hc-live-card__metric-delta">−{auction.dealPct} % vs autres annonces</span>
                   </div>
                   <span className="hc-live-card__cta">Voir l&apos;enchère →</span>
                 </Link>
@@ -325,7 +325,10 @@ function LiveSection() {
             )}
             {hasHottest && (
               <Reveal index={1}>
-                <Link href="/deals" className="hc-live-card hc-live-card--hottest">
+                <Link
+                  href={hottest.playerName ? `/deals?player=${encodeURIComponent(hottest.playerName)}` : "/deals"}
+                  className="hc-live-card hc-live-card--hottest"
+                >
                   <div className="hc-live-card__head">
                     <span className="hc-live-card__pill hc-live-card__pill--hot">MEILLEUR DEAL</span>
                     <span className={`hc-live-card__updated${isStaleAgo(hottest.fetchedAt, nowMs) ? " hc-live-card__updated--stale" : ""}`}>
@@ -338,17 +341,17 @@ function LiveSection() {
                     {stripCategoryEmoji(hottest.groupType) || "—"}
                   </p>
                   <div className="hc-live-card__metric">
-                    <span className="hc-live-card__metric-label">Score IA</span>
+                    <span className="hc-live-card__metric-label">Score de l&apos;annonce</span>
                     <span className="hc-live-card__metric-val">
                       {Number(hottest.investmentScore ?? 0).toFixed(1)}<span className="hc-live-card__metric-max">/10</span>
                     </span>
                     {hottest.percentOfMarket != null && (
                       <span className="hc-live-card__metric-delta">
-                        {Math.round(hottest.percentOfMarket)}% du marché
+                        {Math.round(hottest.percentOfMarket)} % du prix demandé ailleurs
                       </span>
                     )}
                   </div>
-                  <span className="hc-live-card__cta">Voir le deal →</span>
+                  <span className="hc-live-card__cta">Voir ses cartes →</span>
                 </Link>
               </Reveal>
             )}
@@ -356,8 +359,7 @@ function LiveSection() {
               <Reveal index={2}>
                 <Link href={`/player/${mover.playerId}`} className="hc-live-card hc-live-card--mover">
                   <div className="hc-live-card__head">
-                    <span className="hc-live-card__pill hc-live-card__pill--mover">TOP SCORE — RÉÉVALUÉ</span>
-                    <span className="hc-live-card__updated">{formatAgo(mover.computedAt, nowMs) ?? "—"}</span>
+                    <span className="hc-live-card__pill hc-live-card__pill--mover">JOUEUR DU JOUR</span>
                   </div>
                   <p className="hc-live-card__player">{mover.playerName}</p>
                   <p className="hc-live-card__cardType">{mover.team ?? "—"}</p>
@@ -401,7 +403,7 @@ const TRANSPARENCY_ITEMS = [
       </svg>
     ),
     label: "Source des prix",
-    text: "Les prix affichés viennent des annonces eBay actives (prix demandés), pas des ventes conclues. C'est une indication utile mais pas une cote définitive. L'intégration des sold comps (ventes réelles) est en cours.",
+    text: "Les prix affichés viennent des annonces eBay actives (prix demandés), pas des ventes conclues. C'est une indication utile mais pas une cote définitive. Les ventes réelles sont en cours d'ajout.",
   },
   {
     icon: (

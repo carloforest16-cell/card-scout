@@ -5,7 +5,7 @@ import { buildAuctionDealsPayload } from "@/lib/auctionDeals";
 import { buildHottestDealsPayload } from "@/lib/dealsHottest";
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
 import { recordCronRun } from "@/lib/cronLog";
-import { keepActivePlayers } from "@/lib/playerScores";
+import { getPlayerOfTheDay } from "@/lib/playerScores";
 import { listUnsubscribeHeaders, senderIdentityHtml } from "@/lib/emailFooter";
 import { isCronRequest } from "@/lib/requestAuth";
 
@@ -126,14 +126,7 @@ export async function GET(request) {
     buildAuctionDealsPayload(),
     buildHottestDealsPayload({ cardMode: "raw" }),
     (async () => {
-      const { data } = await supabase
-        .from("player_scores")
-        .select("player_id, player_name, team, score, tier")
-        .gte("score", 7)
-        .order("computed_at", { ascending: false })
-        .limit(10);
-      // Retraités exclus : sinon Gretzky pouvait devenir le « joueur du jour ».
-      const r = (await keepActivePlayers(Array.isArray(data) ? data : []))[0] ?? null;
+      const r = await getPlayerOfTheDay();
       return r ? { playerId: r.player_id, playerName: r.player_name, team: r.team, score: r.score, tier: r.tier } : null;
     })(),
   ]);

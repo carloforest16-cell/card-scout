@@ -67,6 +67,17 @@ export default function WelcomeTour() {
     try {
       if (window.localStorage.getItem(STORAGE_KEY)) return;
     } catch { return; }
+    // Sur cellulaire, l'invitation couvrait les boutons principaux de l'accueil :
+    // elle attend que le visiteur ait défilé plus bas.
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      const onScroll = () => {
+        if (window.scrollY < window.innerHeight) return;
+        window.removeEventListener("scroll", onScroll);
+        setInvite(true);
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      return () => window.removeEventListener("scroll", onScroll);
+    }
     const timer = setTimeout(() => setInvite(true), 1500);
     return () => clearTimeout(timer);
   }, [prefsReady]);

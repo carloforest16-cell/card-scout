@@ -56,7 +56,7 @@ export default function DigestClient() {
           </h1>
           <p className="cn-body dg-hero__sub">
             Tôt chaque matin, un courriel court avec l&apos;enchère qui finit bientôt,
-            les 2 hottest deals du moment, et le joueur dont le score vient d&apos;être réévalué.
+            les 2 meilleurs deals du moment, et le joueur du jour.
             Pas de spam. Un clic et tu passes à l&apos;action.
           </p>
         </Reveal>
@@ -118,7 +118,7 @@ export default function DigestClient() {
             <div className="dg-perk">
               <p className="dg-perk__eyebrow">CONTRÔLE</p>
               <p className="dg-perk__text">
-                Un lien de désabonnement dans chaque email. Un click et c&apos;est terminé.
+                Un lien de désabonnement dans chaque courriel. Un clic et c&apos;est terminé.
               </p>
             </div>
           </section>

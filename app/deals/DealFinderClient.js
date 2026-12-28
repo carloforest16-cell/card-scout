@@ -1,6 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- miniatures eBay tierces */
+import { EBAY_PAUSED, EBAY_PAUSED_MESSAGE } from "@/lib/ebayPause";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -82,6 +83,9 @@ function confidenceTooltip(confidence, comps, t) {
       return t("deals.confidence.insufficient");
   }
 }
+
+/** Annonces affichées d'un coup, puis à chaque « Voir plus ». */
+const LISTINGS_STEP = 24;
 
 /** @type {Array<{ id: string; label: string }>} */
 const BUDGET_FILTERS = [
@@ -594,7 +598,7 @@ function buildScoreFactors(d, player) {
     else { text = `${formatCad(d.price)} = ${pct}% de la cote${deltaStr} — au-dessus du marché, à négocier.`; tone = "bad"; }
     factors.push({ key: "price", icon: "price", label: "Le prix", text, tone });
   } else {
-    factors.push({ key: "price", icon: "price", label: "Le prix", text: "Pas assez de ventes comparables pour situer ce prix face au marché — à comparer manuellement.", tone: "neutral" });
+    factors.push({ key: "price", icon: "price", label: "Le prix", text: "Moins de 4 annonces de cette carte exacte : impossible de dire si le prix est bon. Regarde les ventes comparables avant d'acheter.", tone: "neutral" });
   }
 
   // 3. Le type de carte
@@ -613,7 +617,7 @@ function buildScoreFactors(d, player) {
  */
 function buildVerdictPhrase(d, player) {
   const pct = d.percentOfMarket;
-  if (pct == null) return { text: "Carte rare — à juger par toi-même", tone: "neutral" };
+  if (pct == null) return { text: "Pas assez d'annonces de cette carte pour juger le prix", tone: "neutral" };
   const delta = d.dealDeltaPct;
   const cms = player?.cardMetricsScore;
   const playerGood = cms != null ? cms >= 6.5 : Number(d.investmentScore) >= 6.5;
@@ -693,8 +697,8 @@ function ScoreDetailModal({ d, player = null, onClose }) {
         <div className="sdm-top">
           <div className="sdm-score-hero">
             <div className="sdm-score-ring" style={{ "--score-color": scoreColor(score) }}>
-              <span className="sdm-score-num">{formatScore(score)}</span>
-              <span className="sdm-score-denom">/10</span>
+              <span className="sdm-score-num">{noReference(d) ? "—" : formatScore(score)}</span>
+              <span className="sdm-score-denom">{noReference(d) ? "sans note" : "/10"}</span>
             </div>
             <span className={`cn-badge ${verdictBadgeClass(d.verdict)}`}>
               <span className="cn-badge__dot" aria-hidden />
@@ -704,7 +708,7 @@ function ScoreDetailModal({ d, player = null, onClose }) {
           {d.groupDisplayName && (
             <p className="sdm-group">
               <CategoryIcon type={d.groupDisplayName} size={14} className="sdm-group__icon" />
-              {stripCategoryEmoji(d.groupDisplayName)}
+              {groupLabel(d)}
             </p>
           )}
           <p className="sdm-title">{d.title}</p>
@@ -715,7 +719,7 @@ function ScoreDetailModal({ d, player = null, onClose }) {
           {verdictPhrase.text}
         </div>
         {d.reason && d.reason !== "—" ? (
-          <p className="sdm-reason__text" style={{ margin: "0.1rem 0 0.3rem" }}>{d.reason}</p>
+          <p className="sdm-reason__text" style={{ margin: "0.1rem 0 0.3rem" }}>{String(d.reason).replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, "")}</p>
         ) : null}
 
         {/* Chiffres concrets, compacts : le prix vs la cote, sans jargon HOLD/UPSIDE. */}
@@ -726,7 +730,7 @@ function ScoreDetailModal({ d, player = null, onClose }) {
           </div>
           {d.fairValueCad != null && (
             <div className="sdm-number">
-              <span className="sdm-number__label">COTE</span>
+              <span className="sdm-number__label">{isSoldBasedValue(d) ? "VENTES RÉELLES" : "AUTRES ANNONCES"}</span>
               <span className="sdm-number__val">{formatCad(d.fairValueCad)}</span>
             </div>
           )}
@@ -854,6 +858,24 @@ function isSoldBasedValue(d) {
 }
 
 /**
+ * Sans prix de référence, la note est plafonnée à 6,9 côté serveur : presque
+ * toutes les annonces affichaient donc le même « 6,9 », qui ne voulait rien dire.
+ * On affiche « — » plutôt qu'un chiffre identique partout.
+ * @param {{ percentOfMarket?: number | null; scoreSource?: string }} d
+ */
+function noReference(d) {
+  return d.percentOfMarket == null && d.scoreSource !== "demo";
+}
+
+/** Nom affiché de la famille de carte (les clés de groupe restent inchangées). */
+function groupLabel(d) {
+  if (/\bParkhurst\b/i.test(d.title ?? "") && String(d.groupDisplayName).includes("OPC Plat")) {
+    return "Parkhurst";
+  }
+  return stripCategoryEmoji(d.groupDisplayName);
+}
+
+/**
  * Pastille d'écart sous les deux prix. N'affiche un écart QUE si la référence
  * est fiable (dealDeltaPct n'est calculé que dans ce cas). Le libellé dit
  * honnêtement à quoi on compare : la valeur (ventes réelles) ou seulement les
@@ -958,15 +980,23 @@ function DealCard({ d, player = null, showPlayerChip, index = 0, watchedIds = ne
               type="button"
               className={`dl-card__score cn-mono${isHigh ? " dl-card__score--high" : ""} dl-card__score--btn`}
               onClick={() => setScoreOpen(true)}
-              aria-label={`Score ${formatScore(d.investmentScore)}/10 — voir l'analyse`}
+              aria-label={
+                noReference(d)
+                  ? "Pas de note : trop peu d'annonces comparables — voir l'analyse"
+                  : `Score ${formatScore(d.investmentScore)}/10 — voir l'analyse`
+              }
               title="Voir l'analyse du score"
             >
               <span className="dl-card__score-main">
                 <span className="dl-card__score-eyebrow">SCORE</span>
-                <span className="dl-card__score-num" style={{ color: scoreColor(score) }}>
-                  {formatScore(d.investmentScore)}
-                  <span className="dl-card__score-denom">/10</span>
-                </span>
+                {noReference(d) ? (
+                  <span className="dl-card__score-num" style={{ color: "var(--silver)" }}>—</span>
+                ) : (
+                  <span className="dl-card__score-num" style={{ color: scoreColor(score) }}>
+                    {formatScore(d.investmentScore)}
+                    <span className="dl-card__score-denom">/10</span>
+                  </span>
+                )}
               </span>
               <span className="dl-card__score-cta" aria-hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -1019,7 +1049,7 @@ function DealCard({ d, player = null, showPlayerChip, index = 0, watchedIds = ne
             {d.groupDisplayName ? (
               <p className="dl-card__type cn-label">
                 <CategoryIcon type={d.groupDisplayName} size={14} className="dl-card__type-icon" />
-                {stripCategoryEmoji(d.groupDisplayName)}
+                {groupLabel(d)}
               </p>
             ) : null}
 
@@ -1064,7 +1094,7 @@ function DealCard({ d, player = null, showPlayerChip, index = 0, watchedIds = ne
                       : "médiane des prix demandés"
                     : d.referenceValueCad != null
                       ? "cartes similaires"
-                      : "carte rare"}
+                      : "pas assez de comparables"}
                   {d.fairValueStale ? ` · ${staleLabel(d.fairValueAsOf)}` : ""}
                 </span>
               </div>
@@ -1152,7 +1182,7 @@ const SEARCH_STEPS = [
   "Recherche des annonces eBay",
   "Filtrage des reprints, lots et packs",
   "Estimation de la juste valeur du marché",
-  "Scoring IA de chaque carte",
+  "Note de chaque carte",
   "Presque prêt…",
 ];
 
@@ -1243,6 +1273,8 @@ export default function DealFinderClient() {
   const [cardMode, setCardMode] = useState("raw");
   const [budgetFilter, setBudgetFilter] = useState("all");
   const [signalFilter, setSignalFilter] = useState("all");
+  // 72 annonces d'un coup = 34 000 px de défilement sur un cellulaire.
+  const [visibleCount, setVisibleCount] = useState(LISTINGS_STEP);
   const [copyDone, setCopyDone] = useState(false);
 
   const [hottestLoading, setHottestLoading] = useState(true);
@@ -1505,6 +1537,10 @@ export default function DealFinderClient() {
       return true;
     });
   }, [availableListings, budgetFilter, signalFilter]);
+
+  useEffect(() => {
+    setVisibleCount(LISTINGS_STEP);
+  }, [data, budgetFilter, signalFilter]);
 
   // "Deals prioritaires" (tâche 4.2) — verdict Acheter, pour le compteur d'en-tête.
   const priorityDealCount = useMemo(
@@ -1809,7 +1845,7 @@ export default function DealFinderClient() {
   const priceLabel = `${filters.minPrice} $ – ${filters.maxPrice}${filters.maxPrice >= PRICE_MAX ? " $+" : " $"}`;
 
   const hottestFilters = (
-    <section className="dl-filters" aria-label="Filtres Hottest Deals">
+    <section className="dl-filters" aria-label="Filtres des meilleurs investissements">
       <div className="dl-filters__bar">
         <span className="dl-filters__title">Filtres</span>
         <span className="dl-filters__count" aria-live="polite">
@@ -2075,7 +2111,9 @@ export default function DealFinderClient() {
       </div>
     )
   ) : (
-    <p className="dl-empty">Aucune opportunité eBay pour l&apos;instant.</p>
+    <p className="dl-empty">
+      {EBAY_PAUSED ? EBAY_PAUSED_MESSAGE : "Aucune opportunité eBay pour l'instant."}
+    </p>
   );
 
   return (
@@ -2094,7 +2132,7 @@ export default function DealFinderClient() {
         <Reveal as="header" className="dl-hero">
           <p className="cn-eyebrow dl-hero__eyebrow">
             <span className="cn-eyebrow__dot" aria-hidden />
-            INTELLIGENCE · EBAY · TEMPS RÉEL
+            CARTES EN VENTE SUR EBAY
           </p>
           <h1 className="cn-h1 dl-hero__title">
             DEAL <span className="cn-h1__ice">FINDER</span>
@@ -2192,7 +2230,7 @@ export default function DealFinderClient() {
                 className={`dl-mode${cardMode === "raw" ? " dl-mode--active" : ""}`}
                 onClick={() => handleCardModeChange("raw")}
               >
-                Raw
+                Non gradées
               </button>
               <button
                 type="button"
@@ -2201,7 +2239,7 @@ export default function DealFinderClient() {
                 className={`dl-mode${cardMode === "graded" ? " dl-mode--active" : ""}`}
                 onClick={() => handleCardModeChange("graded")}
               >
-                Gradée
+                Gradées
               </button>
             </div>
 
@@ -2414,7 +2452,7 @@ export default function DealFinderClient() {
                     <span className="dl-strip__source" title="Les cotes affichées sont basées sur les annonces eBay actives (prix demandés), pas sur les ventes réelles.">PRIX DEMANDÉS</span>
                   </p>
                   <div className="dl-grid">
-                    {displayedListings.map((d, i) => (
+                    {displayedListings.slice(0, visibleCount).map((d, i) => (
                       <DealCard
                         key={`${d.listingIndex}-${d.title}-${d.price}`}
                         d={d}
@@ -2425,6 +2463,15 @@ export default function DealFinderClient() {
                       />
                     ))}
                   </div>
+                  {displayedListings.length > visibleCount ? (
+                    <button
+                      type="button"
+                      className="dl-more"
+                      onClick={() => setVisibleCount((n) => n + LISTINGS_STEP)}
+                    >
+                      Voir plus d&apos;annonces ({displayedListings.length - visibleCount})
+                    </button>
+                  ) : null}
                 </>
               ) : (
                 <EmptyState
@@ -2529,7 +2576,7 @@ export default function DealFinderClient() {
               <div
                 className="dl-modes"
                 role="radiogroup"
-                aria-label="Type de cartes — Hottest Deals"
+                aria-label="Type de cartes — meilleurs investissements"
               >
                 <button
                   type="button"
@@ -2539,7 +2586,7 @@ export default function DealFinderClient() {
                   onClick={() => setHottestCardMode("raw")}
                   disabled={hottestLoading}
                 >
-                  Raw
+                  Non gradées
                 </button>
                 <button
                   type="button"
@@ -2549,7 +2596,7 @@ export default function DealFinderClient() {
                   onClick={() => setHottestCardMode("graded")}
                   disabled={hottestLoading}
                 >
-                  Gradée
+                  Gradées
                 </button>
               </div>
             </div>

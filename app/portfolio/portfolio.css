@@ -873,3 +873,17 @@
   .pf-signal-row { flex-wrap: wrap; gap: 10px; }
   .pf-signal-row__prices { align-items: flex-start; }
 }
+
+.pf-auth-error p { max-width: 46ch; margin: 0 auto 1.25rem; color: var(--silver); font-size: 1rem; line-height: 1.6; }
+.pf-auth-error__btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 1.5rem;
+  border-radius: 10px;
+  background: var(--ice);
+  color: var(--void);
+  font-weight: 700;
+  text-decoration: none;
+}
+.pf-auth-error__btn:focus-visible { outline: 2px solid var(--platinum); outline-offset: 3px; }

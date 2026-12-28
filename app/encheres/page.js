@@ -8,7 +8,7 @@ export const metadata = {
   description: "Enchères eBay de cartes de hockey qui finissent dans moins de 24 h pour les joueurs les plus suivis.",
   openGraph: {
     title: "Enchères chaudes — Card Metrics",
-    description: "Les enchères eBay de cartes de hockey qui finissent bientôt, celles sous la cote en premier.",
+    description: "Les enchères eBay de cartes de hockey qui finissent bientôt, celles sous le prix demandé ailleurs en premier.",
   },
 };
 

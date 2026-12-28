@@ -63,9 +63,9 @@ function pickHtml({ sleeper, momentum, value, weekLabel }, unsubscribeUrl) {
             </td>
           </tr>
 
-          ${card(momentum, "MOMENTUM PICK", "#f97316", "🔥")}
-          ${card(sleeper, "SLEEPER PICK", "#8b5cf6", "⚡")}
-          ${card(value, "VALUE PICK", "#10b981", "💎")}
+          ${card(momentum, "EN FEU", "#f97316", "🔥")}
+          ${card(sleeper, "SOUS LE RADAR", "#8b5cf6", "⚡")}
+          ${card(value, "BON SCORE, PEU CONNU", "#10b981", "💎")}
 
           <!-- Footer -->
           <tr>
