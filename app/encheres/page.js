@@ -5,10 +5,10 @@ import EncheresClient from "./EncheresClient";
 
 export const metadata = {
   title: "Enchères chaudes",
-  description: "Enchères eBay qui finissent dans moins de 24h avec un prix sous la cote du marché.",
+  description: "Enchères eBay de cartes de hockey qui finissent dans moins de 24 h pour les joueurs les plus suivis.",
   openGraph: {
     title: "Enchères chaudes — Card Metrics",
-    description: "Les meilleures enchères eBay qui finissent bientôt, scorées vs la cote du marché.",
+    description: "Les enchères eBay de cartes de hockey qui finissent bientôt, celles sous la cote en premier.",
   },
 };
 

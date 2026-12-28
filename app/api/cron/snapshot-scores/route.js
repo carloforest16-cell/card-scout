@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { readAllRows } from "@/lib/supabasePaging";
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
 import { recordCronRun } from "@/lib/cronLog";
 import { isCronRequest } from "@/lib/requestAuth";
@@ -28,15 +29,11 @@ export async function GET(request) {
   try {
     const supabase = getSupabaseAdmin();
 
-    const { data: scores, error: readError } = await supabase
-      .from("player_scores")
-      .select("player_id, data");
-
-    if (readError) {
-      await recordCronRun("snapshot-scores", { status: "error", durationMs: Date.now() - start, detail: { error: readError.message } });
-      return NextResponse.json({ ok: false, error: readError.message }, { status: 500 });
-    }
-    if (!scores || scores.length === 0) {
+    // Une erreur de lecture est journalisée par le catch plus bas.
+    const scores = await readAllRows((from, to) =>
+      supabase.from("player_scores").select("player_id, data").order("player_id").range(from, to)
+    );
+    if (scores.length === 0) {
       await recordCronRun("snapshot-scores", { status: "ok", rowsAffected: 0, durationMs: Date.now() - start, detail: { note: "no scores to snapshot" } });
       return NextResponse.json({ ok: true, snapshotted: 0, note: "no scores to snapshot" });
     }

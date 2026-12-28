@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Cake, Coins, Droplets, Flame, Rocket, Trophy, TrendingUp, Zap } from "lucide-react";
 
+import { nhlSeasonId, previousSeasonId } from "@/lib/nhlSeason";
 import AppNav from "../AppNav";
 import Atmosphere from "../components/Atmosphere";
 import Reveal from "../components/Reveal";
@@ -544,19 +545,19 @@ function PlayerPhoto({
     .toUpperCase();
   const hasTeam = teamAbbrev.length >= 2 && teamAbbrev !== "—";
 
+  const season = nhlSeasonId();
+  const prevSeason = previousSeasonId(season);
   const urls = pid
     ? hasTeam
       ? [
-          `https://assets.nhle.com/mugs/nhl/20252026/${teamAbbrev}/${pid}.png`,
-          `https://assets.nhle.com/mugs/nhl/20242025/${teamAbbrev}/${pid}.png`,
-          `https://assets.nhle.com/mugs/nhl/20232024/${teamAbbrev}/${pid}.png`,
+          `https://assets.nhle.com/mugs/nhl/${season}/${teamAbbrev}/${pid}.png`,
+          `https://assets.nhle.com/mugs/nhl/${prevSeason}/${teamAbbrev}/${pid}.png`,
           `https://assets.nhle.com/mugs/nhl/20212022/${pid}.png`,
           `https://assets.nhle.com/mugs/actionshots/1x1/${pid}.png`,
         ]
       : [
-          `https://assets.nhle.com/mugs/nhl/20252026/${pid}.png`,
-          `https://assets.nhle.com/mugs/nhl/20242025/${pid}.png`,
-          `https://assets.nhle.com/mugs/nhl/20232024/${pid}.png`,
+          `https://assets.nhle.com/mugs/nhl/${season}/${pid}.png`,
+          `https://assets.nhle.com/mugs/nhl/${prevSeason}/${pid}.png`,
           `https://assets.nhle.com/mugs/nhl/20212022/${pid}.png`,
           `https://assets.nhle.com/mugs/actionshots/1x1/${pid}.png`,
         ]

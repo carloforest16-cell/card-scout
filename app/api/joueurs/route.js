@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { readAllRows } from "@/lib/supabasePaging";
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
 
 export const dynamic = "force-dynamic";
@@ -20,37 +21,34 @@ function normalize(str) {
 
 async function fetchAllPlayers() {
   const db = getSupabaseAdmin();
-  const [playersRes, scoresRes] = await Promise.all([
-    db
-      .from("players")
-      .select(
-        "player_id, full_name, team_abbrev, position_code, birth_date, age, games_played, goals, assists, points, headshot_url, is_active"
-      )
-      .eq("sport", "NHL")
-      .eq("is_active", true)
-      .range(0, 1999),
+  const [players, scores] = await Promise.all([
+    readAllRows((from, to) =>
+      db
+        .from("players")
+        .select(
+          "player_id, full_name, team_abbrev, position_code, birth_date, age, games_played, goals, assists, points, headshot_url, is_active"
+        )
+        .eq("sport", "NHL")
+        .eq("is_active", true)
+        .order("player_id")
+        .range(from, to)
+    ),
     // L'annuaire affiche TOUS les scores, y compris math-only (score de base
     // stats seules) — c'est un chiffre + tier honnête, sans verdict DeepSeek.
     // Seul le top opportunités exclut les math (il exige le narratif complet).
-    db
-      .from("player_scores")
-      .select("player_id, score, tier, data")
-      .range(0, 1999),
+    readAllRows((from, to) =>
+      db
+        .from("player_scores")
+        .select("player_id, score, tier, scoreMode:data->>scoreMode")
+        .order("player_id")
+        .range(from, to)
+    ),
   ]);
 
-  if (playersRes.error) {
-    console.error("[joueurs] fetch players failed:", playersRes.error.message);
-  }
-  if (scoresRes.error) {
-    console.error("[joueurs] fetch scores failed:", scoresRes.error.message);
-  }
+  const scoreMap = new Map(scores.map((s) => [String(s.player_id), s]));
 
-  const scoreMap = new Map(
-    (scoresRes.data ?? []).map((s) => [s.player_id, s])
-  );
-
-  return (playersRes.data ?? []).map((p) => {
-    const s = scoreMap.get(p.player_id);
+  return players.map((p) => {
+    const s = scoreMap.get(String(p.player_id));
     return {
       player_id: p.player_id,
       full_name: p.full_name,
@@ -64,7 +62,7 @@ async function fetchAllPlayers() {
       headshot_url: p.headshot_url,
       score: s ? Number(s.score) : null,
       tier: s?.tier ?? null,
-      scoreMode: s?.data?.scoreMode ?? null,
+      scoreMode: s?.scoreMode ?? null,
       hasScore: s != null,
     };
   });

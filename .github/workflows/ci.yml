@@ -30,6 +30,9 @@ jobs:
       - name: Test filtres d'alertes prix
         run: npm run test:alerts
 
+      - name: Test saison et stats NHL
+        run: npm run test:nhl
+
       - name: Build
         run: npm run build 2>&1 | tee build.log
 

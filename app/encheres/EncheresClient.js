@@ -86,7 +86,9 @@ function AuctionCard({ auction, nowMs }) {
           <span className="enc-card__timer-dot" aria-hidden />
           {time.label}
         </span>
-        <span className="enc-card__deal-badge">−{auction.dealPct}%</span>
+        {auction.dealPct != null && (
+          <span className="enc-card__deal-badge">−{auction.dealPct}%</span>
+        )}
         {auction.auctionScore != null && (
           <span
             className={`enc-card__score ${auction.auctionScore >= 7 ? "enc-card__score--high" : auction.auctionScore >= 5 ? "enc-card__score--mid" : "enc-card__score--low"}`}
@@ -101,27 +103,33 @@ function AuctionCard({ auction, nowMs }) {
         <p className="enc-card__title">{truncate(auction.title)}</p>
         <p className="enc-card__type cn-mono">
           <CategoryIcon type={auction.cardType} size={13} className="enc-card__type-icon" />
-          {stripCategoryEmoji(auction.cardType)}
+          {auction.cardType ? stripCategoryEmoji(auction.cardType) : "Carte"}
         </p>
         <div className="enc-card__prices">
           <div className="enc-card__price-block">
-            <span className="enc-card__label">Offre actuelle</span>
+            <span className="enc-card__label">
+              {auction.bidCount > 0 ? "Offre actuelle" : "Mise de départ"}
+            </span>
             <span className="enc-card__bid cn-mono">{formatCad(auction.priceCad)}</span>
           </div>
-          <div className="enc-card__price-block enc-card__price-block--fair">
-            <span className="enc-card__label">Cote</span>
-            <span className="enc-card__fair cn-mono">{formatCad(auction.fairValueCad)}</span>
-          </div>
+          {auction.fairValueCad != null && (
+            <div className="enc-card__price-block enc-card__price-block--fair">
+              <span className="enc-card__label">Cote</span>
+              <span className="enc-card__fair cn-mono">{formatCad(auction.fairValueCad)}</span>
+            </div>
+          )}
         </div>
         <div className="enc-card__footer">
           <span className="enc-card__bids cn-mono">
             {auction.bidCount === 0 ? "Aucune offre" : `${auction.bidCount} offre${auction.bidCount > 1 ? "s" : ""}`}
           </span>
           <span className="enc-card__comps cn-mono">
-            {auction.fairValueComps} comps
+            {auction.fairValueCad != null ? `${auction.fairValueComps} comps` : "Sans cote"}
           </span>
         </div>
-        <PriceProvenance meta={auction.marketValueMeta} className="enc-card__provenance" />
+        {auction.marketValueMeta && (
+          <PriceProvenance meta={auction.marketValueMeta} className="enc-card__provenance" />
+        )}
       </div>
     </a>
   );
@@ -150,6 +158,11 @@ export default function EncheresClient() {
     return list.filter((a) => Date.parse(a.endAt) > nowMs);
   }, [state.data, nowMs]);
 
+  const watching = useMemo(() => {
+    const list = Array.isArray(state.data?.watching) ? state.data.watching : [];
+    return list.filter((a) => Date.parse(a.endAt) > nowMs);
+  }, [state.data, nowMs]);
+
   const freshness = useMemo(
     () => formatFreshness(state.data?.generatedAt),
     [state.data]
@@ -170,21 +183,21 @@ export default function EncheresClient() {
         <Reveal as="header" className="enc-hero">
           <p className="cn-eyebrow enc-hero__eyebrow">
             <span className="cn-eyebrow__dot" aria-hidden />
-            ENCHÈRES · MOINS DE 24H · SOUS LA COTE
+            ENCHÈRES EBAY · MOINS DE 24H
           </p>
           <h1 className="cn-h1 enc-hero__title">
             ENCHÈRES <span className="cn-h1__ice">CHAUDES</span>
           </h1>
           <p className="cn-body enc-hero__sub">
-            Enchères eBay qui finissent dans moins de 24 h, où l&apos;offre actuelle est <strong>sous la cote</strong> du marché Card Metrics.
-            Plus l&apos;enchère approche de la fin, plus la fenêtre se referme.
+            Les enchères eBay des joueurs suivis qui finissent dans moins de 24 h. Celles dont le
+            prix est <strong>sous la cote</strong> passent en premier.
           </p>
           <div className={`enc-hero__meta${freshness.stale ? " enc-hero__meta--stale" : ""}`}>
             <span className="cn-label">Mis à jour</span>
             <span className="cn-mono">{freshness.text}</span>
             <span className="enc-hero__sep" aria-hidden>·</span>
             <span className="cn-label">Enchères actives</span>
-            <span className="cn-mono">{auctions.length}</span>
+            <span className="cn-mono">{auctions.length + watching.length}</span>
           </div>
         </Reveal>
 
@@ -202,21 +215,40 @@ export default function EncheresClient() {
           </div>
         ) : state.error ? (
           <p className="enc-empty">Erreur de chargement : {state.error}</p>
-        ) : auctions.length === 0 ? (
+        ) : auctions.length + watching.length === 0 ? (
           <div className="enc-empty">
             <p className="enc-empty__title">Aucune enchère chaude pour l&apos;instant</p>
             <p className="enc-empty__sub">
-              On ne montre qu&apos;une enchère qui a déjà au moins une offre, dont le prix actuel est sous
-              la cote de la même carte, et qui vaut au moins 15 $. Aucune ne passe ces critères en ce
-              moment — reviens plus tard, la liste se met à jour toutes les 30 minutes.
+              Aucune enchère des joueurs suivis ne finit dans les prochaines 24 h — reviens plus tard.
             </p>
           </div>
         ) : (
-          <div className="enc-grid">
-            {auctions.map((a) => (
-              <AuctionCard key={a.itemId ?? a.url} auction={a} nowMs={nowMs} />
-            ))}
-          </div>
+          <>
+            {auctions.length > 0 && (
+              <section>
+                <h2 className="cn-h2 enc-section__title">Sous la cote</h2>
+                <div className="enc-grid">
+                  {auctions.map((a) => (
+                    <AuctionCard key={a.itemId ?? a.url} auction={a} nowMs={nowMs} />
+                  ))}
+                </div>
+              </section>
+            )}
+            {watching.length > 0 && (
+              <section>
+                <h2 className="cn-h2 enc-section__title">À surveiller</h2>
+                <p className="enc-section__note">
+                  Aucun rabais n&apos;est garanti : une mise de départ n&apos;est pas un prix de marché, et les
+                  offres montent souvent dans les dernières minutes.
+                </p>
+                <div className="enc-grid">
+                  {watching.map((a) => (
+                    <AuctionCard key={a.itemId ?? a.url} auction={a} nowMs={nowMs} />
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
         )}
 
         <p className="enc-source cn-mono">

@@ -1,3 +1,4 @@
+import { readAllRows } from "@/lib/supabasePaging";
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
 
 export const revalidate = 86400; // 24h
@@ -43,14 +44,16 @@ export default async function sitemap() {
   let playerEntries = [];
   try {
     const db = getSupabaseAdmin();
-    const { data, error } = await db
-      .from("players")
-      .select("player_id, synced_at")
-      .eq("is_active", true)
-      .order("points", { ascending: false, nullsFirst: false })
-      .limit(2000);
-    if (error) throw new Error(error.message);
-    playerEntries = (data ?? [])
+    const data = await readAllRows((from, to) =>
+      db
+        .from("players")
+        .select("player_id, synced_at")
+        .eq("is_active", true)
+        .order("points", { ascending: false, nullsFirst: false })
+        .order("player_id")
+        .range(from, to)
+    );
+    playerEntries = data
       .filter((row) => row.player_id != null)
       .map((row) => ({
         url: `${SITE_URL}/player/${row.player_id}`,

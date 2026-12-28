@@ -2,6 +2,7 @@ import "./recrues.css";
 
 import AppNav from "../AppNav";
 import RecruesClient from "./RecruesClient";
+import { seasonLabel } from "@/lib/nhlSeason";
 import { getRookieClass } from "@/lib/rookieClass";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +17,6 @@ export const metadata = {
       "Toutes les premières saisons NHL de l'année, classées par Card Metrics Score.",
   },
 };
-
-/** 20252026 → « 2025-26 » */
-function seasonLabel(seasonId) {
-  const s = String(seasonId ?? "");
-  if (s.length !== 8) return null;
-  return `${s.slice(0, 4)}-${s.slice(6, 8)}`;
-}
 
 export default async function RecruesPage() {
   let initial = null;

@@ -53,7 +53,7 @@ export async function GET(request) {
   const start = Date.now();
 
   try {
-    const report = await buildHealthReport();
+    const report = await buildHealthReport({ probeSite: true });
     if (!report.ok) {
       await recordCronRun("health-check", {
         status: "error",
@@ -64,34 +64,50 @@ export async function GET(request) {
     }
 
     let emailSent = false;
+    // Pourquoi aucun courriel n'est parti — sinon une alerte jamais configurée
+    // est invisible (sept. → déc. 2026 : zéro courriel envoyé, sans aucune trace).
+    let emailSkipped = null;
     const adminEmail = process.env.ADMIN_ALERT_EMAIL?.trim();
+    const signature = problemSignature(report);
 
-    if (report.verdict !== "ok" && adminEmail && process.env.RESEND_API_KEY) {
+    if (report.verdict === "ok") {
+      emailSkipped = "tout va bien";
+    } else if (!adminEmail || !process.env.RESEND_API_KEY) {
+      emailSkipped = `variable manquante : ${!adminEmail ? "ADMIN_ALERT_EMAIL" : "RESEND_API_KEY"}`;
+      console.error(`[health-check] alerte NON envoyée — ${emailSkipped}`);
+    } else {
       const lastState = await readJsonCache(ALERT_STATE_CACHE_KEY).catch(() => null);
-      const sameAsLast = lastState?.signature === problemSignature(report);
-
-      if (!sameAsLast) {
+      if (lastState?.emailed && lastState.signature === signature) {
+        emailSkipped = "déjà signalé";
+      } else {
         const resend = new Resend(process.env.RESEND_API_KEY);
-        await resend.emails.send({
+        // Resend ne lève pas d'exception : l'échec est dans `error`.
+        const { error } = await resend.emails.send({
           from: process.env.RESEND_FROM ?? "Card Metrics <onboarding@resend.dev>",
           to: adminEmail,
           subject: `[Card Metrics] Santé système : ${report.verdict.toUpperCase()}`,
           html: buildAlertHtml(report),
         });
-        emailSent = true;
+        emailSent = !error;
+        if (error) {
+          emailSkipped = `échec Resend : ${error.message ?? "inconnu"}`;
+          console.error(`[health-check] ${emailSkipped}`);
+        }
       }
     }
 
+    // « Signalé » seulement si un courriel est vraiment parti.
     await writeJsonCache(ALERT_STATE_CACHE_KEY, {
       verdict: report.verdict,
-      signature: problemSignature(report),
+      signature,
+      emailed: emailSent || emailSkipped === "déjà signalé",
       checkedAt: Date.now(),
     });
 
     await recordCronRun("health-check", {
       status: report.verdict === "error" ? "error" : "ok",
       durationMs: Date.now() - start,
-      detail: { verdict: report.verdict, emailSent },
+      detail: { verdict: report.verdict, emailSent, emailSkipped, problems: signature.split("|")[1] || null },
     });
 
     return NextResponse.json({ ok: true, verdict: report.verdict, emailSent });
