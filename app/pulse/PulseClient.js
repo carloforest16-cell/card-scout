@@ -11,6 +11,7 @@ import Reveal from "../components/Reveal";
 import ScoreDelta from "../components/ScoreDelta";
 import ScrollProgress from "../components/ScrollProgress";
 import { isOffseason } from "@/lib/sportConfig";
+import { nhlSeasonId, seasonLabel } from "@/lib/nhlSeason";
 
 function fmt(n) {
   const x = Number(n);
@@ -337,7 +338,7 @@ export default function PulseClient() {
           )}
           {offseason && (
             <p className="pulse-hero__offseason">
-              Saison 2025-26 terminée. Les mouvements reflètent la fin de saison et
+              Saison {seasonLabel(nhlSeasonId())} terminée. Les mouvements reflètent la fin de saison et
               l&apos;activité hors-glace (repêchage, contrats, échanges) — le momentum
               par matchs reprendra au camp d&apos;entraînement.
             </p>

@@ -52,7 +52,7 @@ Copy `.env.example` to `.env.local`. Required:
 | `GET /api/cron/opportunites` | Vercel Cron (1st & 15th at 6 AM UTC) — refreshes opportunities cache |
 | `/joueurs` | NHL player directory — browse, filter, sort by score/points/name/age |
 | `GET /api/joueurs` | Paginated player list from `players` table + scores; params: search, team, position, sort, order, page, limit |
-| `GET /api/cron/sync-players` | Vercel Cron (Monday 3 AM UTC) — syncs all NHL skaters into `players` table |
+| `GET /api/cron/sync-players` | Vercel Cron (daily 3 AM UTC) — syncs all NHL skaters into `players` table, settles absent players, records rookies |
 
 ### Core Libraries (`lib/`)
 
@@ -107,7 +107,7 @@ Performance (14%), Momentum (10%), Accélération (8%), Âge (10%), Marché (10%
 
 ### Player Directory
 
-`players` table (Supabase) — complete roster of active NHL skaters, synced weekly by `sync-players` cron (Monday 3 AM UTC). Schema: `player_id`, `full_name`, `team_abbrev`, `position_code`, `birth_date`, `age`, `games_played`, `goals`, `assists`, `points`, `headshot_url`, `sport`, `season_id`, `is_active`, `synced_at`. Backed by `lib/playerDirectory.js` (`syncAllPlayers()`).
+`players` table (Supabase) — complete roster of active NHL skaters, synced daily by `sync-players` cron (3 AM UTC). Schema: `player_id`, `full_name`, `team_abbrev`, `position_code`, `birth_date`, `age`, `games_played`, `goals`, `assists`, `points`, `headshot_url`, `sport`, `season_id`, `is_active`, `synced_at`. Backed by `lib/playerDirectory.js` (`syncAllPlayers()`).
 
 `/joueurs` page reads from `players` LEFT JOIN `player_scores` (via `/api/joueurs`). Cache: 5 min in-memory per-process. Backfill: trigger "Sync Annuaire Joueurs" in admin panel after first deploy.
 
@@ -152,6 +152,10 @@ Two layers: in-memory (per-process) and Supabase `cache_generic` table (persiste
 - `/backtest` is public but unlinked + noindex: `/api/backtest` returns the full detail only when `reliable` (≥30 players, ≥10 per score tier) or to a logged-in admin (`admin_session` cookie → "Aperçu admin" banner). Price data = `card_price_history` (asking prices) fed by the `card-prices` cron on a stable panel (`getPricePanelPlayers` in `lib/priceHistory.js`: top 75 by score ∪ top 225 by points, shared with `sold-listings`).
 - Alerts (`price-alerts`, `watchlist-alerts`) run every 15 min via **pg_cron + pg_net in Supabase** (job `cardmetrics-alerts`, `supabase/migrations/20260924_alerts_pg_cron.sql`) with a dedicated token: encrypted in Supabase Vault (`alerts_trigger_token`), SHA-256 in `cache_generic` key `alerts-trigger-token-v1`, checked by `lib/alertsTrigger.js`. GitHub Actions scheduling was dropped (4-5 h delays on this repo); `.github/workflows/alerts.yml` stays as a manual fallback (secret `ALERTS_TRIGGER_TOKEN`). The health report warns if < 3 `price-alerts` runs in 3 h.
 - Deal Finder responses carry `scoredAt` (real compute time); the client must display it, never `Date.now()` — results can come from the 24 h cache.
+- **NHL data**: `api.nhle.com/stats/rest/en/skater/*` rejects our requests since mid-Dec 2026 (400 « Unsupported request »). Season stats come from `api-web.nhle.com/v1/club-stats` + `/roster` via `lib/nhlSeasonStats.js` (traded players = one row per team, summed). That API answers 429 on bursts: every batch goes through `lib/nhlApi.js` (4 calls/s, honours `Retry-After`) — pass `{ paced: true }` to `fetchPlayerLanding` in crons.
+- **Never hardcode a season**: use `nhlSeasonId()` (display, flips Oct 10) or `scoringSeasonId()` (score pool, flips Nov 10) from `lib/nhlSeason.js`.
+- Supabase caps every response at 1000 rows, even with `.range(0, 1999)`, without any error: use `readAllRows()` (`lib/supabasePaging.js`) for full-table reads. On `player_scores_history`, never `.order("id")` with a date filter (statement timeout).
+- GitHub disables scheduled workflows after 60 days without a commit; the `health-check` cron therefore also visits the public pages. It needs `ADMIN_ALERT_EMAIL` + `RESEND_API_KEY` in Vercel; `cron_runs.detail.emailSkipped` says why no email left.
 - Dev server default port is 3001 (`npm run dev -- --port 3001`); 3000 is often occupied elsewhere.
 - No external `fetch()` in `lib/` had a timeout until this was fixed — all now use `AbortSignal.timeout(...)` (8s for simple APIs, 30s for DeepSeek calls with thinking).
 

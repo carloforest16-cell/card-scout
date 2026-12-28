@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**
- * Cron Vercel (hebdomadaire) : synchronise l'annuaire complet des joueurs NHL
+ * Cron Vercel (quotidien) : synchronise l'annuaire complet des joueurs NHL
  * dans la table `players`. Inclut tous les patineurs de la saison courante.
  * Authorization: Bearer ${CRON_SECRET}
  */
@@ -26,10 +26,10 @@ export async function GET(request) {
       status: "ok",
       rowsAffected: result.synced,
       durationMs: Date.now() - start,
-      detail: { errors: result.errors },
+      detail: result,
     });
 
-    return NextResponse.json({ ok: true, synced: result.synced, errors: result.errors });
+    return NextResponse.json({ ok: true, ...result });
   } catch (err) {
     console.error("[cron/sync-players]", err?.message ?? err);
     await recordCronRun("sync-players", {

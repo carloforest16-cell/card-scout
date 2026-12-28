@@ -12,6 +12,7 @@
     "test:cohorts": "node scripts/test-cohorts.mjs",
     "test:backtest": "node scripts/test-backtest.mjs",
     "test:alerts": "node scripts/test-alert-filters.mjs",
+    "test:nhl": "node scripts/test-nhl.mjs",
     "social": "node --env-file=.env.local scripts/social/index.mjs",
     "seed:test-user": "node scripts/seedTestUser.mjs"
   },

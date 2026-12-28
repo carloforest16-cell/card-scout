@@ -415,3 +415,14 @@
   .enc-card__skel-media,
   .enc-card__skel-line { animation: none; }
 }
+
+/* Sections « Sous la cote » / « À surveiller » */
+.enc-section__title {
+  margin: 2rem 0 0.75rem;
+}
+.enc-section__note {
+  margin: 0 0 1.25rem;
+  max-width: 60ch;
+  color: var(--silver);
+  line-height: 1.5;
+}

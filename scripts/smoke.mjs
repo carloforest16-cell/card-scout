@@ -127,12 +127,20 @@ const ROUTES = [
     label: "T4 · enchères ≤ 24h + bon joueur",
     validate: (text) => {
       const j = JSON.parse(text);
-      const auctions = j.auctions ?? [];
+      const auctions = [...(j.auctions ?? []), ...(j.watching ?? [])];
       const badTime = auctions.filter((a) => Number(a.hoursLeft) > 24);
       const badName = auctions.filter((a) => !titleMatchesPlayer(a.playerName, a.title));
       if (badTime.length) return { ok: false, detail: `${badTime.length} enchère(s) > 24h — régression T4` };
       if (badName.length) return { ok: false, detail: `${badName.length} enchère(s) mauvais joueur — régression T4` };
       return { ok: true, detail: `${auctions.length} enchères ≤ 24h, joueur validé` };
+    },
+  },
+  {
+    path: "/api/backtest?days=60",
+    label: "Backtest · réponse valide",
+    validate: (text) => {
+      const j = JSON.parse(text);
+      return j.ok ? { ok: true, detail: `${j.sampleSize} joueurs` } : { ok: false, detail: "calcul en échec" };
     },
   },
   {

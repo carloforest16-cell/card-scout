@@ -3,26 +3,79 @@ import { NextResponse } from "next/server";
 
 import { verifyAdminToken } from "@/lib/adminAuth";
 import { backtestWindow, computeBacktest, MIN_RELIABLE_SAMPLE } from "@/lib/backtest";
+import { readJsonCache, writeJsonCache } from "@/lib/persistentCache";
+import { readAllRows as readAll } from "@/lib/supabasePaging";
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const HORIZONS = [30, 60, 90];
-const PAGE = 1000;
+// Prix et scores changent une fois par jour ; le calcul lit ~20 000 lignes (~10 s).
+const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
-/**
- * Lit toutes les pages d'une requête Supabase (limite 1000 lignes/appel).
- * @param {(from: number, to: number) => PromiseLike<{ data: any[] | null; error: any }>} run
- */
-async function readAll(run) {
-  const out = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await run(from, from + PAGE - 1);
-    if (error) throw new Error(error.message);
-    out.push(...(data ?? []));
-    if (!data || data.length < PAGE) return out;
-  }
+/** @param {number} horizonDays */
+async function getBacktest(horizonDays) {
+  const key = `backtest-v1:${horizonDays}`;
+  const cached = await readJsonCache(key);
+  if (cached?.result && Date.now() - Number(cached.fetchedAt) < CACHE_TTL_MS) return cached.result;
+  const result = await loadBacktest(horizonDays);
+  await writeJsonCache(key, { fetchedAt: Date.now(), result });
+  return result;
+}
+
+/** @param {number} horizonDays */
+async function loadBacktest(horizonDays) {
+  const db = getSupabaseAdmin();
+  const win = backtestWindow(horizonDays);
+
+  const [startPrices, recentPrices, scoreRows, players] = await Promise.all([
+    readAll((a, b) =>
+      db
+        .from("card_price_history")
+        .select("player_name, card_type, grade, snapshot_date, median_price_cad")
+        .neq("card_type", "ALL")
+        .gte("snapshot_date", win.startFrom)
+        .lte("snapshot_date", win.startTo)
+        .order("id")
+        .range(a, b)
+    ),
+    readAll((a, b) =>
+      db
+        .from("card_price_history")
+        .select("player_name, card_type, grade, snapshot_date, median_price_cad")
+        .neq("card_type", "ALL")
+        .gte("snapshot_date", win.recentFrom)
+        .order("id")
+        .range(a, b)
+    ),
+    readAll((a, b) =>
+      db
+        .from("player_scores_history")
+        .select("player_id, score, snapshot_date")
+        .gte("snapshot_date", win.scoreFrom)
+        .lte("snapshot_date", win.scoreTo)
+        // Jamais `.order("id")` ici : Postgres parcourt alors toute la table
+        // (160 000+ lignes) et dépasse le délai permis → page en erreur 500.
+        .order("snapshot_date")
+        .order("player_id")
+        .range(a, b)
+    ),
+    readAll((a, b) =>
+      db
+        .from("player_scores")
+        .select("player_id, player_name, team, headshot_url")
+        .order("player_id")
+        .range(a, b)
+    ),
+  ]);
+
+  return computeBacktest({
+    priceRows: [...startPrices, ...recentPrices],
+    scoreRows,
+    players,
+    horizonDays,
+  });
 }
 
 /**
@@ -44,53 +97,7 @@ export async function GET(request) {
   const isAdmin = verifyAdminToken(cookieStore.get("admin_session")?.value);
 
   try {
-    const db = getSupabaseAdmin();
-    const win = backtestWindow(horizonDays);
-
-    const [startPrices, recentPrices, scoreRows, players] = await Promise.all([
-      readAll((a, b) =>
-        db
-          .from("card_price_history")
-          .select("player_name, card_type, grade, snapshot_date, median_price_cad")
-          .neq("card_type", "ALL")
-          .gte("snapshot_date", win.startFrom)
-          .lte("snapshot_date", win.startTo)
-          .order("id")
-          .range(a, b)
-      ),
-      readAll((a, b) =>
-        db
-          .from("card_price_history")
-          .select("player_name, card_type, grade, snapshot_date, median_price_cad")
-          .neq("card_type", "ALL")
-          .gte("snapshot_date", win.recentFrom)
-          .order("id")
-          .range(a, b)
-      ),
-      readAll((a, b) =>
-        db
-          .from("player_scores_history")
-          .select("player_id, score, snapshot_date")
-          .gte("snapshot_date", win.scoreFrom)
-          .lte("snapshot_date", win.scoreTo)
-          .order("id")
-          .range(a, b)
-      ),
-      readAll((a, b) =>
-        db
-          .from("player_scores")
-          .select("player_id, player_name, team, headshot_url")
-          .order("player_id")
-          .range(a, b)
-      ),
-    ]);
-
-    const result = computeBacktest({
-      priceRows: [...startPrices, ...recentPrices],
-      scoreRows,
-      players,
-      horizonDays,
-    });
+    const result = await getBacktest(horizonDays);
 
     if (!result.reliable && !isAdmin) {
       return NextResponse.json({
