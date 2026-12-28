@@ -1,6 +1,8 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { readAllRows } from "@/lib/supabasePaging";
+import { nhlSeasonId, scoringSeasonId } from "@/lib/nhlSeason";
+import { RANKABLE_MIN_GP } from "@/lib/playerScores";
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
 
 export const dynamic = "force-dynamic";
@@ -47,8 +49,14 @@ async function fetchAllPlayers() {
 
   const scoreMap = new Map(scores.map((s) => [String(s.player_id), s]));
 
+  // Sous 10 matchs, le score enregistré date de la saison dernière : un joueur à
+  // 0 match sortait à 7,2. On le masque (règle suspendue en début de saison, voir
+  // keepRankablePlayers).
+  const seasonStarted = nhlSeasonId() === scoringSeasonId();
+
   return players.map((p) => {
-    const s = scoreMap.get(String(p.player_id));
+    const tooFewGames = seasonStarted && (p.games_played ?? 0) < RANKABLE_MIN_GP;
+    const s = tooFewGames ? null : scoreMap.get(String(p.player_id));
     return {
       player_id: p.player_id,
       full_name: p.full_name,
@@ -64,6 +72,7 @@ async function fetchAllPlayers() {
       tier: s?.tier ?? null,
       scoreMode: s?.scoreMode ?? null,
       hasScore: s != null,
+      tooFewGames,
     };
   });
 }

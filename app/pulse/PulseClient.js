@@ -29,21 +29,22 @@ function MomentumBar({ value, max = 10, color }) {
 
 function buildFallback(p) {
   const parts = [];
-  if (p.momentum >= 7) parts.push(`Momentum fort (${fmt(p.momentum)})`);
-  else if (p.momentum <= 4) parts.push(`Momentum faible (${fmt(p.momentum)})`);
-  if (p.upside >= 7) parts.push(`fort potentiel upside (${fmt(p.upside)})`);
-  if (p.hype <= 3) parts.push(`peu médiatisé`);
-  else if (p.hype >= 8) parts.push(`forte hype (${fmt(p.hype)})`);
-  if (p.performance >= 7) parts.push(`excellentes performances`);
+  if (p.momentum >= 7) parts.push("en pleine forme");
+  else if (p.momentum <= 4) parts.push("en perte de vitesse");
+  if (p.upside >= 7) parts.push("gros potentiel");
+  if (p.hype <= 3) parts.push("peu médiatisé");
+  else if (p.hype >= 8) parts.push("très populaire");
+  if (p.performance >= 7) parts.push("excellente production");
   if (parts.length === 0) parts.push(`Score global ${fmt(p.score)}`);
-  return parts.join(" · ") + ".";
+  const text = parts.join(" · ");
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
 const FACTOR_LABELS = [
-  { key: "momentum", label: "Momentum" },
+  { key: "momentum", label: "Forme" },
   { key: "performance", label: "Performance" },
-  { key: "upside", label: "Upside" },
-  { key: "hype", label: "Hype" },
+  { key: "upside", label: "Potentiel" },
+  { key: "hype", label: "Popularité" },
   { key: "age", label: "Âge" },
 ];
 
@@ -233,9 +234,10 @@ function NHLFeedSection() {
       <Reveal as="header" className="pulse-section__head">
         <p className="cn-eyebrow">
           <span className="cn-eyebrow__dot" aria-hidden style={{ background: "#60a5fa" }} />
-          ALERTES NHL · TRADES · CONTRATS · BLESSURES
+          ÉCHANGES · CONTRATS · BLESSURES · REPÊCHAGE
         </p>
-        <h2 className="cn-h2">NHL <span className="cn-h1__ice">ALERTES</span></h2>
+        <h2 className="cn-h2">NOUVELLES <span className="cn-h1__ice">NHL</span></h2>
+        <p className="pulse-empty">Titres de Sportsnet, en anglais.</p>
       </Reveal>
 
       {feedLoading ? (
@@ -322,7 +324,7 @@ export default function PulseClient() {
         <Reveal as="header" className="pulse-hero">
           <p className="cn-eyebrow">
             <span className="cn-eyebrow__dot" aria-hidden />
-            MARCHÉ · {offseason ? "HORS-SAISON" : "TEMPS RÉEL"} · CARTES NHL
+            MARCHÉ · {offseason ? "HORS-SAISON" : "SAISON EN COURS"} · CARTES NHL
           </p>
           <h1 className="cn-h1">PULSE <span className="cn-h1__ice">DU MARCHÉ</span></h1>
           <p className="pulse-hero__sub">
@@ -332,8 +334,7 @@ export default function PulseClient() {
           </p>
           {data?.updatedAt && (
             <p className="pulse-hero__date cn-mono">
-              <span className="pulse-live-dot" aria-hidden />
-              {offseason ? "HORS-SAISON" : "LIVE"} · Mis à jour {new Date(data.updatedAt).toLocaleDateString("fr-CA", { day: "numeric", month: "long" })}
+              Scores calculés le {new Date(data.updatedAt).toLocaleDateString("fr-CA", { day: "numeric", month: "long" })}
             </p>
           )}
           {offseason && (
@@ -357,43 +358,43 @@ export default function PulseClient() {
           <>
             <Section
               title={<>EN <span className="cn-h1__ice">FEU</span></>}
-              eyebrow="MOMENTUM MAXIMAL"
+              eyebrow="MEILLEURE FORME DU MOMENT"
               players={data.enFeu}
               metric="momentum"
-              metricLabel="Momentum"
+              metricLabel="Forme"
               color="#f97316"
               badge="En feu"
               emptyMsg="Aucun joueur en feu pour l'instant."
               onSelect={(p) => setSelected({ p, color: "#f97316", badge: "En feu" })}
             />
             <Section
-              title={<>BREAKOUT <span className="cn-h1__ice">ALERTS</span></>}
-              eyebrow="STARS ÉMERGENTES · À ACHETER AVANT LA HYPE"
+              title={<>JEUNES <span className="cn-h1__ice">EN VUE</span></>}
+              eyebrow="GROS POTENTIEL · DÉJÀ POPULAIRES"
               players={data.breakout}
               metric="upside"
-              metricLabel="Upside"
+              metricLabel="Potentiel"
               color="#a78bfa"
-              badge="Breakout"
-              emptyMsg="Aucun breakout détecté."
-              onSelect={(p) => setSelected({ p, color: "#a78bfa", badge: "Breakout" })}
+              badge="Jeune en vue"
+              emptyMsg="Aucun jeune en vue pour l'instant."
+              onSelect={(p) => setSelected({ p, color: "#a78bfa", badge: "Jeune en vue" })}
             />
             <Section
               title={<>VALEUR <span className="cn-h1__ice">CACHÉE</span></>}
-              eyebrow="SOUS LE RADAR · SCORE FORT · HYPE FAIBLE"
+              eyebrow="BON SCORE · PEU MÉDIATISÉS"
               players={data.valeurCachee}
               metric="score"
               metricLabel="Score"
               color="#34d399"
-              badge="Sous-côté"
+              badge="Peu médiatisé"
               emptyMsg="Aucune valeur cachée détectée."
-              onSelect={(p) => setSelected({ p, color: "#34d399", badge: "Sous-côté" })}
+              onSelect={(p) => setSelected({ p, color: "#34d399", badge: "Peu médiatisé" })}
             />
             <Section
               title={<>EN <span className="cn-h1__ice">BAISSE</span></>}
-              eyebrow="MOMENTUM FAIBLE · ÉVITER OU ATTENDRE"
+              eyebrow="FORME EN RECUL · ATTENDRE"
               players={data.enBaisse}
               metric="momentum"
-              metricLabel="Momentum"
+              metricLabel="Forme"
               color="#f87171"
               badge="En baisse"
               emptyMsg="Aucun joueur en baisse détecté."

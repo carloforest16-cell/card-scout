@@ -134,7 +134,7 @@ function RookieRow({ rookie, rank }) {
         {score == null ? (
           <span className="rk-row__scorenote">Non calculé</span>
         ) : rookie.scoreMode === "math" ? (
-          <span className="rk-row__scorenote">Score de base · stats uniquement</span>
+          <span className="rk-row__scorenote">Basé sur ses stats seulement</span>
         ) : null}
       </span>
     </Link>

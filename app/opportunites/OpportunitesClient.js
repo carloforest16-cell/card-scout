@@ -198,7 +198,7 @@ function LeagueCardActions({ playerId, opp, onAnalyze, compact = false }) {
         className="op-league-card__btn op-league-card__btn--primary"
         onClick={() => onAnalyze(opp)}
       >
-        Quick Scan
+        Aperçu rapide
       </button>
     </div>
   );
@@ -212,18 +212,13 @@ function LeagueCardRecs({ recs, playerName, limit }) {
   return (
     <div className="op-league-card__recs op-league-card__recs--compact">
       {visible.map((rec, i) => {
-        const pt = priorityTone(rec.priority);
         return (
           <div key={`${rec.cardType}-${i}`} className="op-league-rec op-league-rec--compact">
             <div className="op-league-rec__head">
               <span className="op-league-rec__type">{rec.cardType}</span>
-              <span className={`op-league-rec__prio op-league-rec__prio--${pt}`}>
-                {rec.priority}
-              </span>
             </div>
             <div className="op-league-rec__stats">
-              <span className="op-league-rec__upside">{rec.expectedUpside}</span>
-              <span>{rec.timeline}</span>
+              <span>{suggestionPrice(rec)}</span>
             </div>
             <Link
               className="op-league-rec__ebay"
@@ -248,9 +243,7 @@ function LeagueOpportunityCard({ opp, onAnalyze, cardIndex = 0 }) {
   const rank = Number(opp.rank) || 0;
   const vt = leagueVerdictTone(opp.verdict);
   const tier = scoreTier(opp.investmentScore);
-  const recs = Array.isArray(opp.cardRecommendations)
-    ? opp.cardRecommendations
-    : [];
+  const recs = realSuggestions(opp.cardRecommendations);
   const playerId =
     opp.playerId != null && String(opp.playerId).trim() !== ""
       ? String(opp.playerId).trim()
@@ -295,7 +288,7 @@ function LeagueOpportunityCard({ opp, onAnalyze, cardIndex = 0 }) {
                 <p className="op-league-card__meta">
                   {opp.team}
                   {opp.age != null ? ` · ${opp.age} ans` : ""}
-                  {opp.ptsPerGame != null ? ` · ${opp.ptsPerGame} pts/m` : ""}
+                  {opp.ptsPerGame != null ? ` · ${formatPpg(opp.ptsPerGame)}` : ""}
                 </p>
               </div>
               {scores}
@@ -340,7 +333,7 @@ function LeagueOpportunityCard({ opp, onAnalyze, cardIndex = 0 }) {
             <p className="op-league-card__meta">
               {opp.team}
               {opp.age != null ? ` · ${opp.age} ans` : ""}
-              {opp.ptsPerGame != null ? ` · ${opp.ptsPerGame} pts/m` : ""}
+              {opp.ptsPerGame != null ? ` · ${formatPpg(opp.ptsPerGame)}` : ""}
             </p>
             <div className="op-league-card__scores op-league-card__scores--center">
               <span className={`op-league-card__score op-top-card__score--${tier}`}>
@@ -387,7 +380,7 @@ function LeagueOpportunityCard({ opp, onAnalyze, cardIndex = 0 }) {
           <p className="op-league-card__meta">
             {opp.team}
             {opp.age != null ? ` · ${opp.age} ans` : ""}
-            {opp.ptsPerGame != null ? ` · ${opp.ptsPerGame} pts/m` : ""}
+            {opp.ptsPerGame != null ? ` · ${formatPpg(opp.ptsPerGame)}` : ""}
           </p>
           {scores}
         </div>
@@ -602,26 +595,37 @@ function PlayerPhoto({
   );
 }
 
-function priorityTone(priority) {
-  const p = String(priority ?? "").toLowerCase();
-  if (p.includes("haute")) return "high";
-  if (p.includes("faible")) return "low";
-  return "mid";
+/** Prix d'une carte suggérée (médiane des prix demandés, voir lib/cardSuggestions.js). */
+function suggestionPrice(rec) {
+  const price = new Intl.NumberFormat("fr-CA", {
+    style: "currency",
+    currency: "CAD",
+    maximumFractionDigits: 0,
+  }).format(rec.medianCad);
+  return `environ ${price} demandés · ${rec.listingCount} annonces`;
+}
+
+/** Ignore les anciennes suggestions inventées par l'IA encore en cache (sans prix réel). */
+function realSuggestions(list) {
+  return (Array.isArray(list) ? list : []).filter((r) => Number(r?.medianCad) > 0);
+}
+
+/** 0.923 → « 0,92 pt/match » */
+function formatPpg(n) {
+  return `${Number(n).toFixed(2).replace(".", ",")} pt/match`;
 }
 
 const DEEP_DIVE_FACTORS = [
-  { key: "performance", label: "Performance", Icon: Zap, legacy: "performanceScore" },
-  { key: "momentum", label: "Momentum", Icon: TrendingUp, legacy: "trajectoryScore" },
-  { key: "age", label: "Âge", Icon: Cake, legacy: "ageScore" },
-  { key: "marketValue", label: "Marché", Icon: Coins, legacy: "marketScore" },
-  { key: "liquidity", label: "Liquidité", Icon: Droplets, legacy: "contractScore" },
-  { key: "upside", label: "Upside", Icon: Rocket, legacy: "franchiseScore" },
+  { key: "performance", label: "Performance", Icon: Zap },
+  { key: "momentum", label: "Forme", Icon: TrendingUp },
+  { key: "age", label: "Âge", Icon: Cake },
+  { key: "marketValue", label: "Marché", Icon: Coins },
+  { key: "liquidity", label: "Liquidité", Icon: Droplets },
+  { key: "upside", label: "Potentiel", Icon: Rocket },
   {
     key: "hype",
-    label: "Hype",
+    label: "Popularité",
     Icon: Flame,
-    legacy: "marketScore",
-    legacyAlt: "franchiseScore",
   },
 ];
 
@@ -646,7 +650,7 @@ function generateFactorDescription(key, score) {
       if (s >= 7) return "Dans sa prime offensive";
       return "Fenêtre d'appréciation limitée";
     case "marketValue":
-      if (s >= 8) return "Cartes undervalued vs sa valeur réelle";
+      if (s >= 8) return "Cartes abordables vu son niveau";
       if (s >= 6) return "Prix de marché raisonnable";
       if (s < 5) return "Marché potentiellement saturé";
       return "Prix de marché raisonnable";
@@ -657,11 +661,11 @@ function generateFactorDescription(key, score) {
     case "upside":
       if (s >= 8) return "Début de carrière, plafond inconnu";
       if (s >= 5) return "Profil établi, progression stable";
-      return "Carrière avancée, upside limité";
+      return "Carrière avancée, potentiel limité";
     case "hype":
       if (s >= 8) return "Marché canadien + bonus rookie";
       if (s >= 5) return "Visibilité modérée";
-      return "Peu de facteurs hype détectés";
+      return "On parle peu de lui";
     default:
       return "";
   }
@@ -672,7 +676,6 @@ function generateFactorDescription(key, score) {
  */
 function resolveDeepDiveFactors(data) {
   const factors = data?.factors;
-  const pa = data?.playerAnalysis ?? {};
 
   return DEEP_DIVE_FACTORS.map((def) => {
     let score = 0;
@@ -681,10 +684,6 @@ function resolveDeepDiveFactors(data) {
       score = Number(raw.score);
     } else if (typeof raw === "number") {
       score = raw;
-    } else if (pa[def.legacy] != null) {
-      score = Number(pa[def.legacy]);
-    } else if (def.legacyAlt && pa[def.legacyAlt] != null) {
-      score = Number(pa[def.legacyAlt]);
     }
     if (!Number.isFinite(score)) score = 0;
     const rounded = Math.round(Math.min(10, Math.max(0, score)) * 10) / 10;
@@ -863,22 +862,17 @@ function FactorPill({ Icon, label, score, description }) {
  * @param {boolean} [props.compact]
  */
 function CardRecommendation({ rec, playerName, compact = false }) {
-  const pt = priorityTone(rec.priority);
   const dealsHref = `/deals?player=${encodeURIComponent(playerName)}`;
 
   return (
     <article
-      className={`op-rec-card op-rec-card--${pt}${compact ? " op-rec-card--compact" : ""}`}
+      className={`op-rec-card op-rec-card--mid${compact ? " op-rec-card--compact" : ""}`}
     >
       <div className="op-rec-card__head">
         <h4 className="op-rec-card__type">{rec.cardType}</h4>
-        <span className={`op-rec-card__badge op-rec-card__badge--${pt}`}>
-          {rec.priority}
-        </span>
       </div>
       <div className="op-rec-card__stats">
-        <span>{rec.expectedTimeline}</span>
-        <span>{rec.expectedUpside}</span>
+        <span>{suggestionPrice(rec)}</span>
       </div>
       <Link className="op-rec-card__cta" href={dealsHref}>
         eBay →
@@ -1110,11 +1104,11 @@ function PlayerDeepDive({
         ) : null}
       </section>
 
-      {data.cardRecommendations?.length ? (
+      {realSuggestions(data.cardRecommendations).length ? (
         <section className="op-dive__section op-dive__section--recs">
-          <h4 className="op-dive__section-title">Cartes recommandées</h4>
+          <h4 className="op-dive__section-title">Ses cartes les plus en vente</h4>
           <div className="op-rec-grid op-rec-grid--compact">
-            {data.cardRecommendations.map((rec, i) => (
+            {realSuggestions(data.cardRecommendations).map((rec, i) => (
               <CardRecommendation
                 key={`${rec.cardType}-${i}`}
                 rec={rec}
@@ -1149,9 +1143,7 @@ function OppRankedItem({ opp, onAnalyze, index }) {
     opp.playerId != null && String(opp.playerId).trim() !== ""
       ? String(opp.playerId).trim()
       : null;
-  const recs = Array.isArray(opp.cardRecommendations)
-    ? opp.cardRecommendations
-    : [];
+  const recs = realSuggestions(opp.cardRecommendations);
 
   return (
     <Reveal index={index}>
@@ -1164,7 +1156,7 @@ function OppRankedItem({ opp, onAnalyze, index }) {
           {isTop ? (
             <span className="cn-badge cn-badge--gold">
               <span className="cn-badge__dot" aria-hidden />
-              TOP PICK
+              Nº 1
             </span>
           ) : (
             <span className="opp-item__rank-num cn-mono">#{rank}</span>
@@ -1192,7 +1184,7 @@ function OppRankedItem({ opp, onAnalyze, index }) {
           <p className="opp-item__meta cn-mono">
             {teamNameToAbbrev(opp.team)}
             {opp.age != null ? ` · ${opp.age} ANS` : ""}
-            {opp.ptsPerGame != null ? ` · ${opp.ptsPerGame} PTS/M` : ""}
+            {opp.ptsPerGame != null ? ` · ${formatPpg(opp.ptsPerGame)}` : ""}
           </p>
           {opp.headline ? (
             <p className="opp-item__narrative">{opp.headline}</p>
@@ -1200,8 +1192,12 @@ function OppRankedItem({ opp, onAnalyze, index }) {
           {recs.length ? (
             <div className="opp-item__tags">
               {recs.slice(0, 3).map((rec, i) => (
-                <span key={`${rec.cardType}-${i}`} className="opp-item__tag">
-                  {rec.cardType}
+                <span
+                  key={`${rec.cardType}-${i}`}
+                  className="opp-item__tag"
+                  title={suggestionPrice(rec)}
+                >
+                  {rec.cardType} · ~{Math.round(rec.medianCad)} $
                 </span>
               ))}
             </div>
@@ -1212,7 +1208,7 @@ function OppRankedItem({ opp, onAnalyze, index }) {
               className="cn-btn opp-item__btn"
               onClick={() => onAnalyze(opp)}
             >
-              Quick Scan
+              Aperçu rapide
             </button>
             {playerId ? (
               <Link href={`/player/${playerId}`} className="opp-item__link">
@@ -1298,7 +1294,6 @@ export default function OpportunitesClient() {
   const [topLastUpdated, setTopLastUpdated] = useState(null);
   const [topAnalysisNote, setTopAnalysisNote] = useState("");
   const [topMocked, setTopMocked] = useState(false);
-  const [topCandidateCount, setTopCandidateCount] = useState(75);
 
   const [query, setQuery] = useState("");
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -1353,11 +1348,6 @@ export default function OpportunitesClient() {
         setTopLastUpdated(json.lastUpdated ?? null);
         setTopAnalysisNote(json.analysisNote ?? "");
         setTopMocked(Boolean(json.mocked));
-        setTopCandidateCount(
-          Number.isFinite(Number(json.candidateCount))
-            ? Number(json.candidateCount)
-            : 75
-        );
       })
       .catch(() => {
         if (!cancelled) {
@@ -1566,8 +1556,9 @@ export default function OpportunitesClient() {
             TOP 10 <span className="cn-h1__ice">OPPORTUNITÉS</span> NHL
           </h1>
           <p className="cn-body opp-hero__sub">
-            L&apos;IA analyse {topCandidateCount}+ joueurs et sélectionne les 10 meilleures
-            opportunités — performance, trajectoire, marché et fenêtre d&apos;appréciation sur 1–3 saisons.
+            Les 10 joueurs avec le meilleur Card Metrics Score, parmi ceux qui ont joué au moins
+            10 matchs cette saison. Le score juge le joueur, pas le prix de ses cartes : compare
+            toujours avant d&apos;acheter.
           </p>
           <div className="opp-hero__badges">
             {topLastUpdated ? (
@@ -1626,11 +1617,11 @@ export default function OpportunitesClient() {
         <Reveal as="section" id="opp-search-section" className="opp-section opp-search-section">
           <p className="cn-eyebrow">
             <span className="cn-eyebrow__dot" aria-hidden />
-            DEEP DIVE
+            FICHE RAPIDE
           </p>
           <h2 className="cn-h2 opp-search-section__title">ANALYSER UN JOUEUR</h2>
           <p className="cn-body opp-search-section__sub">
-            Facteurs, cartes recommandées et verdict final pour n&apos;importe quel
+            Son score, ses facteurs et ses cartes les plus en vente, pour n&apos;importe quel
             joueur NHL.
           </p>
 

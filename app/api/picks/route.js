@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
-import { keepActivePlayers } from "@/lib/playerScores";
+import { keepRankablePlayers } from "@/lib/playerScores";
 
 export const dynamic = "force-dynamic";
 
@@ -16,15 +16,17 @@ export async function GET() {
     const supabase = getSupabaseAdmin();
     const { data: rows, error } = await supabase
       .from("player_scores")
-      .select("player_id, player_name, team, score, headshot_url, data")
+      .select("player_id, player_name, team, score, headshot_url, computed_at, data")
       .not("score", "is", null)
       .order("score", { ascending: false })
+      .order("points", { ascending: false })
+      .order("player_id", { ascending: true })
       .limit(200);
 
     if (error) throw error;
 
     // Retraités exclus (Gretzky & co. scorés via leur fiche /player).
-    const activeRows = await keepActivePlayers(rows ?? []);
+    const activeRows = await keepRankablePlayers(rows ?? []);
     const players = activeRows.map((r) => ({
       playerId: r.player_id,
       playerName: r.player_name,

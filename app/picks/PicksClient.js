@@ -16,14 +16,14 @@ import "../components/empty-state.css";
 
 const PICK_TYPES = [
   {
-    key: "momentum", Icon: Flame, label: "Momentum Pick", color: "#f97316",
-    desc: "Le joueur avec le momentum le plus fort cette semaine.",
+    key: "momentum", Icon: Flame, label: "En feu", color: "#f97316",
+    desc: "Le joueur le plus en forme cette semaine.",
     // Hors-saison, il n'y a pas de matchs « cette semaine » : le momentum
     // vient des derniers matchs de la saison précédente (audit 2026-09-23).
-    offseasonDesc: "Hors-saison : le momentum le plus fort sur les derniers matchs de la saison dernière.",
+    offseasonDesc: "Hors-saison : le joueur le plus en forme sur les derniers matchs de la saison dernière.",
   },
-  { key: "sleeper",  Icon: Zap,   label: "Sleeper Pick",  color: "#a78bfa", desc: "Fort potentiel, encore sous le radar — acheter avant la hype." },
-  { key: "value",    Icon: Gem,   label: "Value Pick",    color: "#34d399", desc: "Meilleur rapport score/reconnaissance de marché." },
+  { key: "sleeper",  Icon: Zap,   label: "Sous le radar",  color: "#a78bfa", desc: "Fort potentiel, encore peu médiatisé." },
+  { key: "value",    Icon: Gem,   label: "Bon score, peu connu",    color: "#34d399", desc: "Le meilleur score parmi les joueurs dont on parle peu." },
 ];
 
 function fmt(n) {
@@ -160,7 +160,7 @@ export default function PicksClient() {
             PICKS <span className="cn-h1__ice">HEBDO</span>
           </h1>
           <p className="pk-hero__sub">
-            3 cartes à cibler cette semaine — Sleeper, Momentum, Value Pick.
+            3 joueurs à surveiller cette semaine : un en feu, un sous le radar, un peu connu.
           </p>
           {data?.weekLabel && (
             <p className="pk-hero__week cn-mono">Semaine du {data.weekLabel}</p>
@@ -201,7 +201,7 @@ export default function PicksClient() {
                 </svg>
               }
               title="Les picks de la semaine arrivent"
-              description="Les 3 picks hebdo (Momentum, Sleeper, Value) sont générés chaque lundi. Reviens bientôt, ou explore les deals directement."
+              description="Les 3 picks hebdo sont générés chaque lundi. Reviens bientôt, ou explore les deals directement."
               action={<Link href="/deals">Explorer les deals →</Link>}
             />
           )

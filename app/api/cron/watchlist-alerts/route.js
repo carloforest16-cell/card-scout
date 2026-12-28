@@ -1,3 +1,4 @@
+import { EBAY_PAUSED } from "@/lib/ebayPause";
 import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
@@ -122,7 +123,9 @@ export async function GET(request) {
 
     // Fetch eBay listings once per player (covers new listing + volume spike)
     let ebayData = null;
-    if (entry.alert_new_listing || entry.alert_volume_spike) {
+    // En pause : on ne touche pas à l'état enregistré, sinon tout paraîtrait
+    // « nouveau » à la reprise.
+    if (!EBAY_PAUSED && (entry.alert_new_listing || entry.alert_volume_spike)) {
       ebayData = await fetchEbayListings(playerName, token);
     }
 

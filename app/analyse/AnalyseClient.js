@@ -83,14 +83,14 @@ function verdictBadgeClass(tone) {
 
 const FACTOR_LABELS = {
   performance: "Performance",
-  momentum: "Momentum",
+  momentum: "Forme",
   momentumDetailed: "Accélération",
   age: "Âge",
   marketValue: "Marché",
   liquidity: "Liquidité",
-  upside: "Upside",
-  hype: "Hype",
-  marketDiscrepancy: "Discrépance",
+  upside: "Potentiel",
+  hype: "Popularité",
+  marketDiscrepancy: "Écart avec le marché",
   risk: "Risque",
   catalysts: "Catalyseurs",
   socialAttention: "Social",
@@ -353,7 +353,7 @@ export default function AnalyseClient() {
         <Reveal as="header" className="an-hero">
           <p className="cn-eyebrow an-hero__eyebrow">
             <span className="cn-eyebrow__dot" aria-hidden />
-            INTELLIGENCE · EBAY · TEMPS RÉEL
+            ANALYSE D&apos;UNE ANNONCE EBAY
           </p>
           <h1 className="cn-h1 an-hero__title">
             DÉCORTIQUE <span className="cn-h1__ice">LA VÉRITÉ</span> DERRIÈRE UNE ANNONCE
@@ -618,7 +618,7 @@ export default function AnalyseClient() {
                           <CountUp value={d.fairValue.fairValueCad} decimals={0} prefix="$" duration={1400} />
                         </span>
                         <span className="an-bigstat__unit">
-                          {`EST. · ${d.fairValue.comps} COMPS`}
+                          {`${d.fairValue.source === "sold" ? "VENTES" : "PRIX DEMANDÉS"} · ${d.fairValue.comps} COMPARABLES`}
                         </span>
                       </div>
                       {d.fairValue.trusted ? (

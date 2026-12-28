@@ -17,6 +17,7 @@
 // Source UNIQUE des filtres (le smoke testait avant une regex divergente, plus
 // faible que la prod → une régression pouvait passer verte). lib/titleFilters.js
 // est pur (pas de "server-only", pas d'alias) donc importable en relatif ici.
+import { EBAY_PAUSED } from "../lib/ebayPause.js";
 import { isPackOrLotTitle, titleMatchesPlayer } from "../lib/titleFilters.js";
 
 // Domaine canonique : `www`. La forme nue `cardmetrics.io` répond 308 vers
@@ -195,7 +196,10 @@ async function main() {
   console.log(`Smoke tests — ${BASE_URL}\n`);
   let failures = 0;
 
-  for (const route of ROUTES) {
+  // Pause eBay : une recherche répond 503 exprès, ce n'est pas une régression.
+  const routes = EBAY_PAUSED ? ROUTES.filter((r) => !r.path.startsWith("/api/deals?")) : ROUTES;
+  if (EBAY_PAUSED) console.log("eBay en pause : test « deals » sauté\n");
+  for (const route of routes) {
     const result = await checkRoute(route);
     const icon = result.ok ? "✓" : "✗";
     console.log(`${icon} ${route.label.padEnd(30)} ${route.path.padEnd(40)} ${result.detail}`);
@@ -207,7 +211,7 @@ async function main() {
   // le script tournait contre localhost — l'en-tête existait mais avait été
   // tronqué par un `tail`. Le verdict doit porter sa cible.
   console.log(
-    `\n${ROUTES.length - failures}/${ROUTES.length} routes OK — ${BASE_URL}${
+    `\n${routes.length - failures}/${routes.length} routes OK — ${BASE_URL}${
       IS_LOCAL ? "  ⚠ CIBLE LOCALE, PAS LA PRODUCTION" : ""
     }`
   );

@@ -39,8 +39,8 @@ function MockScoreCard({ score = 8.4, name = "Connor Bedard", verdict = "ACHETER
       <div className="hft-mock__factors">
         {[
           { label: "Performance", val: 92 },
-          { label: "Momentum", val: 85 },
-          { label: "Hype", val: 78 },
+          { label: "Forme", val: 85 },
+          { label: "Popularité", val: 78 },
           { label: "Marché", val: 70 },
         ].map((f) => (
           <div key={f.label} className="hft-mock__factor">
@@ -275,7 +275,7 @@ const TABS = [
       {
         id: "what-is",
         title: "Notre mission",
-        body: "Card Metrics est un analyste de marché propulsé par l'IA, dédié aux cartes de hockey NHL. Au lieu d'acheter à l'instinct ou de scroller eBay pendant des heures, tu reçois une lecture claire du marché, mise à jour chaque jour, et un verdict pour chaque carte : Acheter, Chercher mieux ou Passer. Investir intelligemment, sans avoir à devenir analyste toi-même.",
+        body: "Card Metrics est un analyste de marché propulsé par l'IA, dédié aux cartes de hockey NHL. Au lieu d'acheter à l'instinct ou de scroller eBay pendant des heures, tu reçois une lecture claire du marché, et un verdict pour chaque carte : Acheter, Chercher mieux ou Passer. Investir intelligemment, sans avoir à devenir analyste toi-même.",
         cta: { href: "/deals", label: "Voir le Deal Finder" },
         mock: <MockMissionCard />,
       },

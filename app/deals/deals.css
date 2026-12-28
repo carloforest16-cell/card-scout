@@ -933,16 +933,18 @@
 
 /* ── Grid ───────────────────────────────────────────────────────────────────── */
 
+/* minmax(0, …) : sans lui, un titre ou un prix long élargissait la carte de
+   31 px au-delà de l'écran à 375 px. */
 .dl-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 @media (min-width: 640px) {
-  .dl-grid { grid-template-columns: repeat(2, 1fr); }
+  .dl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 1000px) {
-  .dl-grid { grid-template-columns: repeat(3, 1fr); }
+  .dl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* ── Deal card ──────────────────────────────────────────────────────────────── */
@@ -1908,7 +1910,9 @@ a.dl-card__chip:hover {
 .dl-pricebox {
   margin-top: auto;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Deux colonnes si elles tiennent, sinon l'une sous l'autre : un prix ne se
+     coupe jamais (« 14,49 / $ »). */
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
   gap: 1px;
   background: var(--border-cn);
   border: 1px solid var(--border-cn);
@@ -1932,11 +1936,11 @@ a.dl-card__chip:hover {
 .dl-pricebox__val {
   font-family: var(--cn-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 500;
   line-height: 1.2;
   color: var(--platinum);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .dl-pricebox__val--est { color: var(--silver); }
 .dl-pricebox__sub {
@@ -2000,6 +2004,8 @@ a.dl-card__chip:hover {
 /* Mobile (cartes horizontales étroites) : les deux prix passent l'un sous
    l'autre, chacun en ligne « libellé + source à gauche, montant à droite ». */
 @media (max-width: 639px) {
+  /* La marge de .cn-card (28 px) étranglait la carte : photo collée au bord. */
+  .cn-card.dl-card { padding: 0; }
   .dl-card__title { min-height: calc(1.3em * 2); }
   .dl-pricebox { grid-template-columns: 1fr; }
   .dl-pricebox__cell {
@@ -2017,4 +2023,31 @@ a.dl-card__chip:hover {
   .dl-card__verify { gap: 0 0.75rem; }
   .dl-card__actions .dl-cta { white-space: nowrap; letter-spacing: 0.06em; padding-inline: 0.6rem; }
   .dl-card__alert { width: 44px; }
+}
+
+/* « Voir plus d'annonces » (24 à la fois). */
+.dl-more {
+  display: block;
+  margin: 1.5rem auto 0;
+  min-height: 48px;
+  padding: 0 1.5rem;
+  border: 1px solid var(--border-cn);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--platinum);
+  font-family: var(--cn-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dl-more:hover { border-color: var(--ice); color: var(--ice); }
+.dl-more:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+
+/* Libellés lisibles : 7 à 10 px étaient illisibles sur cellulaire. */
+.dl-card__score-eyebrow, .dl-card__score-cta, .dl-card__score-denom { font-size: 0.65rem; }
+.dl-pricebox__label { font-size: 0.68rem; letter-spacing: 0.06em; }
+@media (max-width: 639px) {
+  .dl-card__score-eyebrow { display: none; }
+  .dl-pricebox__label { font-size: 0.66rem; letter-spacing: 0.02em; }
+  .dl-pricebox__sub { font-size: 0.7rem; }
 }

@@ -6,14 +6,14 @@ import "./score-change-explainer.css";
 
 const FACTOR_LABELS = {
   performance: "Performance",
-  momentum: "Momentum",
+  momentum: "Forme",
   momentumDetailed: "Accélération",
   age: "Âge",
   marketValue: "Marché",
   liquidity: "Liquidité",
-  upside: "Upside",
-  hype: "Hype",
-  marketDiscrepancy: "Discrépance",
+  upside: "Potentiel",
+  hype: "Popularité",
+  marketDiscrepancy: "Écart avec le marché",
   risk: "Risque",
   teamContext: "Équipe",
   catalysts: "Catalyseurs",

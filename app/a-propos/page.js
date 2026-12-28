@@ -54,7 +54,7 @@ export default function AProposPage() {
               déconnectés du marché canadien.
             </p>
             <p className="ap-block__text">
-              Card Metrics agrège les annonces eBay actives en temps réel, calcule une cote du marché à partir
+              Card Metrics agrège les annonces eBay actives, calcule un prix de référence à partir
               de cohortes de cartes comparables (même set, même année, même grade), et utilise l&apos;IA pour
               scorer chaque annonce sur 0–10. L&apos;objectif est simple : te donner la même info qu&apos;un dealer
               expérimenté, en 3 secondes.
@@ -151,7 +151,7 @@ export default function AProposPage() {
                 <p className="ap-source__name">NHL Stats API</p>
                 <p className="ap-source__role">
                   Stats officielles des joueurs (performance, momentum, contexte d&apos;équipe).
-                  Endpoints publics api-web.nhle.com et api.nhle.com/stats.
+                  Données publiques de api-web.nhle.com.
                 </p>
                 <p className="ap-source__status ap-source__status--active">Actif</p>
               </div>
@@ -185,7 +185,7 @@ export default function AProposPage() {
             <ul className="ap-roadmap">
               <li className="ap-roadmap__item">
                 <span className="ap-roadmap__status ap-roadmap__status--done">Fait</span>
-                <span>Section enchères chaudes en temps réel</span>
+                <span>Section enchères qui finissent bientôt</span>
               </li>
               <li className="ap-roadmap__item">
                 <span className="ap-roadmap__status ap-roadmap__status--done">Fait</span>

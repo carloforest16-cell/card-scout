@@ -8,7 +8,7 @@ import "./joueurs.css";
 const LIMIT = 25;
 
 const NHL_TEAMS = [
-  "ANA","ARI","BOS","BUF","CAR","CBJ","CGY","CHI","COL","DAL",
+  "ANA","BOS","BUF","CAR","CBJ","CGY","CHI","COL","DAL",
   "DET","EDM","FLA","LAK","MIN","MTL","NJD","NSH","NYI","NYR",
   "OTT","PHI","PIT","SEA","SJS","STL","TBL","TOR","UTA","VAN","VGK","WPG","WSH",
 ];
@@ -18,7 +18,6 @@ const POSITIONS = [
   { code: "L",  label: "Ailier gauche" },
   { code: "R",  label: "Ailier droit" },
   { code: "D",  label: "Défenseur" },
-  { code: "G",  label: "Gardien" },
 ];
 
 const SORT_OPTIONS = [
@@ -30,11 +29,11 @@ const SORT_OPTIONS = [
 
 function tierClass(tier) {
   switch ((tier ?? "").toLowerCase()) {
-    case "elite":  return "jr-card__score--elite";
-    case "strong": return "jr-card__score--strong";
-    case "solid":  return "jr-card__score--solid";
-    case "watch":  return "jr-card__score--watch";
-    case "pass":   return "jr-card__score--pass";
+    // Paliers réels de `tierFromScore` (lib/cardScoutScore.js).
+    case "high":   return "jr-card__score--strong";
+    case "mid":
+    case "medium": return "jr-card__score--solid";
+    case "low":    return "jr-card__score--watch";
     default:       return "jr-card__score--none";
   }
 }
@@ -94,7 +93,7 @@ function PlayerCard({ player }) {
 
       <div className={`jr-card__score ${tc}`} aria-label={scoreNum ? `Score ${scoreNum}` : "Score non disponible"}>
         <span className="jr-card__score-num">{scoreNum ?? "—"}</span>
-        <span className="jr-card__score-label">score</span>
+        <span className="jr-card__score-label">{player.tooFewGames ? "moins de 10 PJ" : "score"}</span>
       </div>
     </Link>
   );

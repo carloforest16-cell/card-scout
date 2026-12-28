@@ -321,9 +321,8 @@
 }
 
 .jr-card__score--none .jr-card__score-num {
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   color: var(--silver);
-  opacity: 0.3;
 }
 
 /* Tier colors */

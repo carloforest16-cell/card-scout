@@ -24,11 +24,11 @@ import { createClient as createSupabaseClient } from "@/lib/supabase/client";
 const NAV_ITEMS = [
   { href: "/deals",        label: "Deal Finder",  description: "Cherche un joueur · vois ses cartes scorées", icon: Store,    gradient: "from-[#ff1744] to-[#ff6d00]" },
   { href: "/analyse",      label: "Analyse",       description: "Colle un lien eBay · verdict en 5 sec",       icon: ScanLine, gradient: "from-[#aa00ff] to-[#7c4dff]" },
-  { href: "/opportunites", label: "Opportunités",  description: "Top 10 cartes sous-évaluées",                 icon: Target,   gradient: "from-[#FFB800] to-[#ff6d00]" },
-  { href: "/encheres",     label: "Enchères",      description: "Enchères eBay live triées urgence",           icon: Gavel,    gradient: "from-[#ef4444] to-[#f97316]" },
-  { href: "/pulse",        label: "Pulse",         description: "Trades · blessures · mouvements",             icon: Activity, gradient: "from-[#f97316] to-[#ef4444]" },
+  { href: "/opportunites", label: "Opportunités",  description: "Top 10 des joueurs selon le score",                 icon: Target,   gradient: "from-[#FFB800] to-[#ff6d00]" },
+  { href: "/encheres",     label: "Enchères",      description: "Enchères eBay qui finissent bientôt",           icon: Gavel,    gradient: "from-[#ef4444] to-[#f97316]" },
+  { href: "/pulse",        label: "Pulse",         description: "Joueurs en forme · nouvelles NHL",             icon: Activity, gradient: "from-[#f97316] to-[#ef4444]" },
   { href: "/picks",        label: "Picks",         description: "Sélections IA du lundi (newsletter)",         icon: Mail,     gradient: "from-[#a78bfa] to-[#7c3aed]" },
-  { href: "/joueurs",     label: "Joueurs",       description: "Annuaire complet NHL — browse & compare",      icon: Users,    gradient: "from-[#0ea5e9] to-[#0070f3]" },
+  { href: "/joueurs",     label: "Joueurs",       description: "Annuaire complet NHL — cherche et compare",      icon: Users,    gradient: "from-[#0ea5e9] to-[#0070f3]" },
   { href: "/recrues",      label: "Recrues",       description: "La cuvée de l'année classée par score",       icon: Trophy,   gradient: "from-[#FFB800] to-[#f59e0b]" },
   // Backtest volontairement absent du nav (2026-07-04, retour Carlo) : le
   // public ne voit que "collecte de données en cours" tant que /api/backtest

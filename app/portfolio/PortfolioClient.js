@@ -920,7 +920,13 @@ export default function PortfolioClient() {
         {/* Auth error */}
         {authError && (
           <div className="pf-auth-error">
-            <p>Connecte-toi pour accéder à ton vault.</p>
+            <p>
+              Ton Vault garde la liste de tes cartes, ce que tu les as payées et leur valeur
+              estimée. Un compte gratuit suffit.
+            </p>
+            <Link href="/auth/login?next=/portfolio" className="pf-auth-error__btn">
+              Me connecter ou créer un compte
+            </Link>
           </div>
         )}
 

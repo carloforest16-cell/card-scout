@@ -11,7 +11,7 @@ const ACCOUNT_BENEFITS = [
   {
     Icon: Wallet,
     title: "Ton Vault",
-    desc: "Suis la valeur de ta collection en temps réel.",
+    desc: "Suis la valeur estimée de ta collection.",
   },
   {
     Icon: BellRing,

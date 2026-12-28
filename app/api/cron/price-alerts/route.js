@@ -1,3 +1,4 @@
+import { EBAY_PAUSED } from "@/lib/ebayPause";
 import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
@@ -141,6 +142,12 @@ export async function GET(request) {
   // qui relance les alertes toutes les 15 min (lib/alertsTrigger.js).
   if (!(await isAuthorizedAlertsRequest(request))) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  if (EBAY_PAUSED) {
+    // Passage noté « ok » : la pause est voulue, ce n'est pas une panne.
+    await recordCronRun("price-alerts", { rowsAffected: 0, detail: { skipped: "eBay en pause" } });
+    return NextResponse.json({ ok: true, skipped: "eBay en pause" });
   }
 
   const start = Date.now();
