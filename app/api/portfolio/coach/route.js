@@ -1,14 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
-import { getDeepseekApiKey } from "@/lib/deepseekKey";
+import { aiChat, isAiConfigured } from "@/lib/aiChat";
 import { rateLimitOr429 } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
-const MODEL = "deepseek-chat";
 
 // 6h per-user in-memory cache
 const coachCache = new Map();
@@ -72,8 +69,7 @@ export async function POST(request) {
     };
   });
 
-  const apiKey = getDeepseekApiKey();
-  if (!apiKey) return NextResponse.json({ error: "Clé API manquante" }, { status: 500 });
+  if (!isAiConfigured()) return NextResponse.json({ error: "Clé API manquante" }, { status: 500 });
 
   const system = `Tu es un expert en investissement de cartes de hockey NHL.
 Voici le portfolio de cartes d'un collectionneur. Analyse-le et donne 3 recommandations concrètes et actionnables.
@@ -98,18 +94,14 @@ Règles : max 3 items par catégorie, soit direct et actionnable, base-toi sur l
 
   let text = "";
   try {
-    const res = await fetch(DEEPSEEK_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json", "authorization": `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 800,
-        temperature: 0.3,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: userBlock },
-        ],
-      }),
+    const res = await aiChat({
+      max_tokens: 800,
+      temperature: 0.3,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: userBlock },
+      ],
+    }, {
       cache: "no-store",
     });
     if (!res.ok) return NextResponse.json({ error: "Erreur API IA" }, { status: 500 });

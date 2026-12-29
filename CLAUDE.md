@@ -27,7 +27,7 @@ Rule: the build step must never require real secrets to go green — use inert p
 
 Copy `.env.example` to `.env.local`. Required:
 - `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` — eBay OAuth (client_credentials flow)
-- `DEEPSEEK_API_KEY` — DeepSeek API (model: `deepseek-chat`)
+- `DEEPSEEK_API_KEY` — DeepSeek API, backup path only. `lib/aiChat.js` tries the Vercel Token Pass first (AI Gateway, `deepseek/deepseek-v4.1-flash`, deployment OIDC token, no key; locked to `only: ["token-pass"]` so it never bills AI Gateway credits), then falls back to this key
 - `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` — Supabase (cache, scores, alerts)
 - `CRON_SECRET` — Bearer token protecting `/api/cron/*` routes and `/api/health`
 - `ADMIN_ALERT_EMAIL` — optional; if set (with `RESEND_API_KEY`), `/api/cron/health-check` emails this address when system health is `warn`/`error`

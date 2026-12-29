@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
 
-import { getDeepseekApiKey } from "@/lib/deepseekKey";
+import { aiChat, isAiConfigured } from "@/lib/aiChat";
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
-
-const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
-const DEEPSEEK_MODEL = "deepseek-chat";
 
 /**
  * Explique pourquoi le Card Metrics Score d'un joueur a changé sur une fenêtre.
@@ -113,10 +110,10 @@ export async function GET(request) {
   }
 
   // Appel DeepSeek pour l'explication narrative
-  const apiKey = getDeepseekApiKey();
+  const aiReady = isAiConfigured();
   let explanation = `Le score est passé de ${oldScore.toFixed(1)} à ${newScore.toFixed(1)} sur ${days} jours.`;
 
-  if (apiKey) {
+  if (aiReady) {
     const playerName = currentRow.player_name ?? "ce joueur";
     const factorsLines = changedFactors.slice(0, 5).map((f) => {
       const sign = f.diff > 0 ? "+" : "";
@@ -135,18 +132,14 @@ ${factorsLines || "(aucun changement significatif au niveau des facteurs)"}
 Explique en 2-3 phrases pourquoi le score a évolué ainsi.`;
 
     try {
-      const res = await fetch(DEEPSEEK_URL, {
-        method: "POST",
-        headers: { "content-type": "application/json", "authorization": `Bearer ${apiKey}` },
-        body: JSON.stringify({
-          model: DEEPSEEK_MODEL,
-          max_tokens: 250,
-          temperature: 0.3,
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user },
-          ],
-        }),
+      const res = await aiChat({
+        max_tokens: 250,
+        temperature: 0.3,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+      }, {
         cache: "no-store",
       });
       if (res.ok) {
