@@ -1,15 +1,12 @@
 import { NextResponse } from "next/server";
 
-import { getDeepseekApiKey } from "@/lib/deepseekKey";
+import { aiChat, isAiConfigured } from "@/lib/aiChat";
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
 import { createClient } from "@/lib/supabase/server";
 import { getClientIp, hitRateLimit } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
-
-const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
-const DEEPSEEK_MODEL = "deepseek-chat";
 
 const MAX_HISTORY_TURNS = 10;
 const RATE_LIMIT_MAX = 10;
@@ -120,8 +117,7 @@ export async function POST(request) {
   const factors = row.data?.factors ?? {};
   const factorsBlock = formatFactorsBlock(factors);
 
-  const apiKey = getDeepseekApiKey();
-  if (!apiKey) {
+  if (!isAiConfigured()) {
     return NextResponse.json({ ok: false, error: "Clé API manquante" }, { status: 500 });
   }
 
@@ -153,15 +149,11 @@ ${reasoning ? `\nContexte algorithmique : ${reasoning}` : ""}`;
 
   let reply = "";
   try {
-    const res = await fetch(DEEPSEEK_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json", "authorization": `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: DEEPSEEK_MODEL,
-        max_tokens: 400,
-        temperature: 0.4,
-        messages,
-      }),
+    const res = await aiChat({
+      max_tokens: 400,
+      temperature: 0.4,
+      messages,
+    }, {
       cache: "no-store",
       signal: AbortSignal.timeout(25_000),
     });
